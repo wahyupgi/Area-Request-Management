@@ -48,7 +48,7 @@ class MemoController extends Controller
      */
     public function create()
     {
-        MemoTemplate::ensureRequiredDefaults();
+        MemoTemplate::ensureRequiredMemoDefaults();
         $templates = MemoTemplate::where('is_active', true)
             ->where('type', 'memo')
             ->get();
@@ -112,7 +112,7 @@ class MemoController extends Controller
                 ->with('error', 'Memo tidak bisa diedit.');
         }
 
-        MemoTemplate::ensureRequiredDefaults();
+        MemoTemplate::ensureRequiredMemoDefaults();
 
         $memo->load(['template', 'attachments', 'approvals.approver', 'creator.digitalSignature']);
         $templates = MemoTemplate::where('is_active', true)

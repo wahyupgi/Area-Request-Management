@@ -19,6 +19,8 @@ class BeritaAcaraController extends Controller
      */
     public function create()
     {
+        \App\Models\MemoTemplate::ensureRequiredBaDefaults();
+
         return Inertia::render('BeritaAcara/Create', [
             'branches' => auth()->user()
                 ->availableBranchesForDocuments()
@@ -145,6 +147,7 @@ class BeritaAcaraController extends Controller
                 ->with('error', 'Berita Acara tidak bisa diedit.');
         }
 
+        \App\Models\MemoTemplate::ensureRequiredBaDefaults();
         $beritaAcara->load(['branch.area', 'attachments', 'creator.digitalSignature']);
 
         return Inertia::render('BeritaAcara/Edit', [
