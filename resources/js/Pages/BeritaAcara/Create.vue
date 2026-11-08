@@ -36,7 +36,7 @@ const signatureError = ref('');
 const savingSignature = ref(false);
 const attachmentValidationError = computed(() => Object.entries(form.errors)
     .find(([key]) => key === 'attachments' || key.startsWith('attachments.'))?.[1] || '');
-const allowedAttachmentExtensions = '.docx,.pdf';
+const allowedAttachmentExtensions = '.pdf,application/pdf';
 
 const triggerFileInput = () => fileInputRef.value?.click();
 const triggerSupportFileInput = () => supportFileInputRef.value?.click();
@@ -82,6 +82,7 @@ const form = useForm({
     penutup: 'Demikian berita acara ini dibuat agar dapat dipergunakan sebagai mana mestinya. Terima kasih atas perhatiannya dan kerjasamanya.',
     attachments: [],
     submit_after_save: false,
+    signature_image: null,
 });
 
 watch(() => form.branch_id, (val) => {
@@ -134,6 +135,11 @@ watch(() => form.meta.template, (templateName) => {
 const selectAttachment = (event) => {
     attachmentError.value = '';
     const selectedFiles = Array.from(event.target.files || []);
+    if (selectedFiles.some((file) => !isPdf(file.name) && file.type !== 'application/pdf')) {
+        attachmentError.value = 'Format file lampiran harus berupa PDF (.pdf).';
+        event.target.value = '';
+        return;
+    }
     const allFiles = [...form.attachments, ...selectedFiles];
 
     if (allFiles.length > 3) {
@@ -213,6 +219,16 @@ const formattedDetailValue = (item) => isRupiahDetail(item.label)
     ? formatRupiahAmount(item.value)
     : item.value;
 
+const baFieldErrors = ref({});
+
+const clearBaError = (key) => {
+    if (baFieldErrors.value[key]) {
+        const updated = { ...baFieldErrors.value };
+        delete updated[key];
+        baFieldErrors.value = updated;
+    }
+};
+
 const validateBaForm = () => {
     attachmentError.value = '';
     form.clearErrors();
@@ -230,7 +246,7 @@ const validateBaForm = () => {
 
     if (form.meta.template === 'Berita Acara Lainnya') {
         if (!form.attachments || form.attachments.length === 0) {
-            attachmentError.value = 'Lampiran dokumen Berita Acara (Word/PDF) wajib diunggah.';
+            attachmentError.value = 'Lampiran dokumen Berita Acara (PDF) wajib diunggah.';
             hasError = true;
         }
         if (!form.title) {
@@ -241,10 +257,40 @@ const validateBaForm = () => {
             form.setError('title', 'Judul Berita Acara wajib diisi.');
             hasError = true;
         }
+
+        // Validasi baris tabel
+        const rowErrors = {};
+        if (form.meta.template === 'Permintaan Revisi Absensi') {
+            form.meta.data.rows.forEach((row, rIdx) => {
+                if (!row.nama?.trim()) rowErrors[`row.${rIdx}.nama`] = 'Nama wajib diisi';
+                if (!row.nik?.trim()) rowErrors[`row.${rIdx}.nik`] = 'NIK wajib diisi';
+                if (!row.tanggal?.trim()) rowErrors[`row.${rIdx}.tanggal`] = 'Tanggal wajib diisi';
+                if (!row.absensi_in?.trim()) rowErrors[`row.${rIdx}.absensi_in`] = 'Absensi IN wajib diisi';
+                if (!row.absensi_out?.trim()) rowErrors[`row.${rIdx}.absensi_out`] = 'Absensi OUT wajib diisi';
+            });
+        } else if (form.meta.template === 'Penghapusan Barang Sitaan') {
+            form.meta.data.rows.forEach((row, rIdx) => {
+                if (!row.nama_nasabah?.trim()) rowErrors[`row.${rIdx}.nama_nasabah`] = 'Nama Nasabah wajib diisi';
+                if (!row.no_faktur?.trim()) rowErrors[`row.${rIdx}.no_faktur`] = 'No. Faktur wajib diisi';
+                if (!row.barang?.trim()) rowErrors[`row.${rIdx}.barang`] = 'Barang wajib diisi';
+                const nom = row.nominal_pinjaman;
+                if (nom === undefined || nom === null || String(nom).trim() === '') rowErrors[`row.${rIdx}.nominal_pinjaman`] = 'Nominal Pinjaman wajib diisi';
+            });
+        } else {
+            // template lain dengan rincian_data
+            form.rincian_data.forEach((item, idx) => {
+                if (!item.value?.trim()) rowErrors[`rincian.${idx}`] = `${item.label || 'Field ini'} wajib diisi`;
+            });
+        }
+
+        if (Object.keys(rowErrors).length > 0) {
+            baFieldErrors.value = { ...baFieldErrors.value, ...rowErrors };
+            hasError = true;
+        }
     }
 
     if (hasError) {
-        showError('Data Belum Lengkap', 'Mohon lengkapi cabang dan pilihan Berita Acara yang wajib diisi.');
+        showError('Data Belum Lengkap', 'Mohon lengkapi semua field yang wajib diisi sebelum mengirim.');
         window.scrollTo({ top: 0, behavior: 'smooth' });
         return false;
     }
@@ -260,12 +306,52 @@ const submit = () => {
     });
 };
 
-const submitAndSend = () => {
-    if (!validateBaForm()) return;
+const sendWithForm = () => {
     form.submit_after_save = true;
     form.post(route('berita-acara.store'), {
         forceFormData: true,
+        onSuccess: () => { showSignatureDialog.value = false; },
+        onFinish: () => { savingSignature.value = false; },
     });
+};
+
+const submitAndSend = () => {
+    if (!validateBaForm()) return;
+
+    // TTD belum ada: minta TTD dulu lewat dialog, tanpa pindah halaman.
+    if (!props.signature?.signature_image) {
+        showSignatureDialog.value = true;
+        return;
+    }
+
+    form.signature_image = null;
+    sendWithForm();
+};
+
+const selectSignature = (event) => {
+    const file = event.target.files?.[0];
+    signatureError.value = '';
+    signatureFile.value = file || null;
+    signaturePreview.value = null;
+    if (!file) return;
+    if (!['image/png', 'image/jpeg'].includes(file.type)) {
+        signatureError.value = 'Tanda tangan harus berupa file PNG atau JPG.';
+        signatureFile.value = null; event.target.value = ''; return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+        signatureError.value = 'Ukuran tanda tangan maksimal 2MB.';
+        signatureFile.value = null; event.target.value = ''; return;
+    }
+    const reader = new FileReader();
+    reader.onload = (e) => { signaturePreview.value = e.target.result; };
+    reader.readAsDataURL(file);
+};
+
+const confirmSignature = () => {
+    if (!signatureFile.value) return;
+    savingSignature.value = true;
+    form.signature_image = signatureFile.value;
+    sendWithForm();
 };
 
 
@@ -315,13 +401,13 @@ const submitAndSend = () => {
                 </a-form-item>
             </a-card>
 
-            <!-- Khusus Berita Acara Lainnya: Hanya 1 Field Upload File PDF/Word & Tombol Kirim -->
+            <!-- Khusus Berita Acara Lainnya: Hanya 1 Field Upload File PDF & Tombol Kirim -->
             <a-card v-if="form.meta.template === 'Berita Acara Lainnya'" :bordered="false" class="mb-6 rounded-lg shadow-sm">
                 <h2 class="text-base font-semibold mb-1">Upload Berkas Berita Acara</h2>
-                <p class="text-xs text-gray-500 mb-4">Unggah dokumen Berita Acara Anda dalam format file PDF atau Word (maksimal 10 MB).</p>
+                <p class="text-xs text-gray-500 mb-4">Unggah dokumen Berita Acara Anda dalam format file PDF (maksimal 10 MB).</p>
 
                 <a-form-item
-                    label="File Dokumen (PDF / Word)"
+                    label="File Dokumen (PDF)"
                     :validateStatus="attachmentError || attachmentValidationError ? 'error' : ''"
                     :help="attachmentError || attachmentValidationError"
                     class="mb-4"
@@ -435,7 +521,7 @@ const submitAndSend = () => {
                         <a-card :bordered="false" class="rounded-lg shadow-sm">
                             <h2 class="text-sm font-semibold mb-1">Lampiran Pendukung</h2>
                             <p class="text-xs text-gray-400 mb-3">
-                                Unggah file DOCX atau PDF. Maksimal 3 file, 10 MB per file.
+                                Unggah file PDF. Maksimal 3 file, 10 MB per file.
                             </p>
                             <input
                                 ref="supportFileInputRef"
@@ -520,10 +606,20 @@ const submitAndSend = () => {
                                     </div>
                                 </template>
                                 <template v-else>
-                                    <div v-for="(item, index) in form.rincian_data" :key="index" class="flex gap-3 mb-2 items-center">
+                                    <div v-for="(item, index) in form.rincian_data" :key="index" class="flex gap-3 mb-3 items-start">
                                         <a-input v-model:value="item.label" placeholder="Label (Misal: NIK)" style="width: 35%;" />
-                                        <span class="text-gray-400">:</span>
-                                        <a-input :value="formattedDetailValue(item)" placeholder="Isi Data" class="flex-1" @update:value="value => updateDetailValue(item, value)" @keydown="event => restrictDetailDigits(event, item.label)" @paste="event => preventNonDigitDetailPaste(event, item.label)" />
+                                        <span class="text-gray-400 mt-1">:</span>
+                                        <div class="flex flex-col flex-1">
+                                            <a-input
+                                                :value="formattedDetailValue(item)"
+                                                placeholder="Isi Data"
+                                                :status="baFieldErrors[`rincian.${index}`] ? 'error' : ''"
+                                                @update:value="value => { updateDetailValue(item, value); clearBaError(`rincian.${index}`); }"
+                                                @keydown="event => restrictDetailDigits(event, item.label)"
+                                                @paste="event => preventNonDigitDetailPaste(event, item.label)"
+                                            />
+                                            <div v-if="baFieldErrors[`rincian.${index}`]" class="text-red-500 text-xs mt-1">{{ baFieldErrors[`rincian.${index}`] }}</div>
+                                        </div>
                                         <a-button type="text" danger @click="removeRincian(index)" class="flex-shrink-0">
                                             <template #icon><delete-outlined /></template>
                                         </a-button>
@@ -547,39 +643,66 @@ const submitAndSend = () => {
                                     </div>
                                     <template v-if="form.meta.template === 'Permintaan Revisi Absensi'">
                                         <a-row :gutter="8">
-                                            <a-col :xs="24" :sm="12" :md="8"><a-input v-model:value="row.nama" placeholder="Nama" class="mb-2" /></a-col>
-                                            <a-col :xs="24" :sm="12" :md="8"><a-input v-model:value="row.nik" placeholder="NIK" @keydown="restrictToDigits" @paste="preventNonDigitPaste" class="mb-2" /></a-col>
-                                            <a-col :xs="24" :sm="12" :md="8"><a-input v-model:value="row.tanggal" type="date" placeholder="Tanggal" class="mb-2" /></a-col>
-                                            <a-col :xs="24" :sm="12" :md="8"><a-input v-model:value="row.absensi_in" type="time" placeholder="Absensi IN" class="mb-2" /></a-col>
-                                            <a-col :xs="24" :sm="12" :md="8"><a-input v-model:value="row.absensi_out" type="time" placeholder="Absensi Out" class="mb-2" /></a-col>
+                                            <a-col :xs="24" :sm="12" :md="8">
+                                                <a-input v-model:value="row.nama" placeholder="Nama" :status="baFieldErrors[`row.${index}.nama`] ? 'error' : ''" @change="clearBaError(`row.${index}.nama`)" class="mb-1" />
+                                                <div v-if="baFieldErrors[`row.${index}.nama`]" class="text-red-500 text-xs mb-2">{{ baFieldErrors[`row.${index}.nama`] }}</div>
+                                            </a-col>
+                                            <a-col :xs="24" :sm="12" :md="8">
+                                                <a-input v-model:value="row.nik" placeholder="NIK" @keydown="restrictToDigits" @paste="preventNonDigitPaste" :status="baFieldErrors[`row.${index}.nik`] ? 'error' : ''" @change="clearBaError(`row.${index}.nik`)" class="mb-1" />
+                                                <div v-if="baFieldErrors[`row.${index}.nik`]" class="text-red-500 text-xs mb-2">{{ baFieldErrors[`row.${index}.nik`] }}</div>
+                                            </a-col>
+                                            <a-col :xs="24" :sm="12" :md="8">
+                                                <a-input v-model:value="row.tanggal" type="date" placeholder="Tanggal" :status="baFieldErrors[`row.${index}.tanggal`] ? 'error' : ''" @change="clearBaError(`row.${index}.tanggal`)" class="mb-1" />
+                                                <div v-if="baFieldErrors[`row.${index}.tanggal`]" class="text-red-500 text-xs mb-2">{{ baFieldErrors[`row.${index}.tanggal`] }}</div>
+                                            </a-col>
+                                            <a-col :xs="24" :sm="12" :md="8">
+                                                <a-input v-model:value="row.absensi_in" type="time" placeholder="Absensi IN" :status="baFieldErrors[`row.${index}.absensi_in`] ? 'error' : ''" @change="clearBaError(`row.${index}.absensi_in`)" class="mb-1" />
+                                                <div v-if="baFieldErrors[`row.${index}.absensi_in`]" class="text-red-500 text-xs mb-2">{{ baFieldErrors[`row.${index}.absensi_in`] }}</div>
+                                            </a-col>
+                                            <a-col :xs="24" :sm="12" :md="8">
+                                                <a-input v-model:value="row.absensi_out" type="time" placeholder="Absensi Out" :status="baFieldErrors[`row.${index}.absensi_out`] ? 'error' : ''" @change="clearBaError(`row.${index}.absensi_out`)" class="mb-1" />
+                                                <div v-if="baFieldErrors[`row.${index}.absensi_out`]" class="text-red-500 text-xs mb-2">{{ baFieldErrors[`row.${index}.absensi_out`] }}</div>
+                                            </a-col>
                                             <a-col :xs="24" :sm="12" :md="8"><a-input v-model:value="row.ket" placeholder="Keterangan" class="mb-2" /></a-col>
                                         </a-row>
                                     </template>
                                     <template v-else-if="form.meta.template === 'Penghapusan Barang Sitaan'">
-                                        <div class="flex items-center gap-3 mb-2">
-                                            <span class="w-[35%] flex-shrink-0">Cabang</span>
-                                            <span class="text-gray-400">:</span>
+                                        <div class="flex items-start gap-3 mb-2">
+                                            <span class="w-[35%] flex-shrink-0 mt-1">Cabang</span>
+                                            <span class="text-gray-400 mt-1">:</span>
                                             <a-input v-model:value="row.cabang" placeholder="Isi Data" class="flex-1" />
                                         </div>
-                                        <div class="flex items-center gap-3 mb-2">
-                                            <span class="w-[35%] flex-shrink-0">Nama Nasabah</span>
-                                            <span class="text-gray-400">:</span>
-                                            <a-input v-model:value="row.nama_nasabah" placeholder="Isi Data" class="flex-1" />
+                                        <div class="flex items-start gap-3 mb-2">
+                                            <span class="w-[35%] flex-shrink-0 mt-1">Nama Nasabah</span>
+                                            <span class="text-gray-400 mt-1">:</span>
+                                            <div class="flex flex-col flex-1">
+                                                <a-input v-model:value="row.nama_nasabah" placeholder="Isi Data" :status="baFieldErrors[`row.${index}.nama_nasabah`] ? 'error' : ''" @change="clearBaError(`row.${index}.nama_nasabah`)" />
+                                                <div v-if="baFieldErrors[`row.${index}.nama_nasabah`]" class="text-red-500 text-xs mt-1">{{ baFieldErrors[`row.${index}.nama_nasabah`] }}</div>
+                                            </div>
                                         </div>
-                                        <div class="flex items-center gap-3 mb-2">
-                                            <span class="w-[35%] flex-shrink-0">No. Faktur</span>
-                                            <span class="text-gray-400">:</span>
-                                            <a-input v-model:value="row.no_faktur" placeholder="Isi Data" class="flex-1" />
+                                        <div class="flex items-start gap-3 mb-2">
+                                            <span class="w-[35%] flex-shrink-0 mt-1">No. Faktur</span>
+                                            <span class="text-gray-400 mt-1">:</span>
+                                            <div class="flex flex-col flex-1">
+                                                <a-input v-model:value="row.no_faktur" placeholder="Isi Data" :status="baFieldErrors[`row.${index}.no_faktur`] ? 'error' : ''" @change="clearBaError(`row.${index}.no_faktur`)" />
+                                                <div v-if="baFieldErrors[`row.${index}.no_faktur`]" class="text-red-500 text-xs mt-1">{{ baFieldErrors[`row.${index}.no_faktur`] }}</div>
+                                            </div>
                                         </div>
-                                        <div class="flex items-center gap-3 mb-2">
-                                            <span class="w-[35%] flex-shrink-0">Barang</span>
-                                            <span class="text-gray-400">:</span>
-                                            <a-input v-model:value="row.barang" placeholder="Isi Data" class="flex-1" />
+                                        <div class="flex items-start gap-3 mb-2">
+                                            <span class="w-[35%] flex-shrink-0 mt-1">Barang</span>
+                                            <span class="text-gray-400 mt-1">:</span>
+                                            <div class="flex flex-col flex-1">
+                                                <a-input v-model:value="row.barang" placeholder="Isi Data" :status="baFieldErrors[`row.${index}.barang`] ? 'error' : ''" @change="clearBaError(`row.${index}.barang`)" />
+                                                <div v-if="baFieldErrors[`row.${index}.barang`]" class="text-red-500 text-xs mt-1">{{ baFieldErrors[`row.${index}.barang`] }}</div>
+                                            </div>
                                         </div>
-                                        <div class="flex items-center gap-3">
-                                            <span class="w-[35%] flex-shrink-0">Nominal Pinjaman</span>
-                                            <span class="text-gray-400">:</span>
-                                            <a-input-number v-model:value="row.nominal_pinjaman" :precision="0" :formatter="formatNominalInput" :parser="parseNominalInput" @keydown="restrictToDigits" @paste="preventNonDigitPaste" placeholder="Isi Data" class="flex-1 w-full" />
+                                        <div class="flex items-start gap-3">
+                                            <span class="w-[35%] flex-shrink-0 mt-1">Nominal Pinjaman</span>
+                                            <span class="text-gray-400 mt-1">:</span>
+                                            <div class="flex flex-col flex-1">
+                                                <a-input-number v-model:value="row.nominal_pinjaman" :precision="0" :formatter="formatNominalInput" :parser="parseNominalInput" @keydown="restrictToDigits" @paste="preventNonDigitPaste" placeholder="Isi Data" :status="baFieldErrors[`row.${index}.nominal_pinjaman`] ? 'error' : ''" @change="clearBaError(`row.${index}.nominal_pinjaman`)" class="w-full" />
+                                                <div v-if="baFieldErrors[`row.${index}.nominal_pinjaman`]" class="text-red-500 text-xs mt-1">{{ baFieldErrors[`row.${index}.nominal_pinjaman`] }}</div>
+                                            </div>
                                         </div>
                                     </template>
                                     <template v-else>
@@ -627,5 +750,26 @@ const submitAndSend = () => {
             </a-row>
         </a-form>
 
+        <!-- Modal TTD: muncul bila TTD KC belum ada saat klik Kirim -->
+        <a-modal
+            v-model:open="showSignatureDialog"
+            title="Tanda Tangan Digital KC"
+            :confirmLoading="savingSignature"
+            :okButtonProps="{ disabled: savingSignature || !signatureFile }"
+            okText="Tanda Tangani & Kirim ke AM"
+            cancelText="Batal"
+            @ok="confirmSignature"
+            centered
+        >
+            <p class="text-sm text-gray-500 mb-4">Masukkan tanda tangan terlebih dahulu sebelum Berita Acara dikirim ke Area Manager.</p>
+            <a-form layout="vertical">
+                <a-form-item label="Upload tanda tangan" extra="Format PNG/JPG, maksimal 2MB.">
+                    <input type="file" @change="selectSignature" accept="image/png,image/jpeg" class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" />
+                </a-form-item>
+            </a-form>
+            <img v-if="signaturePreview" :src="signaturePreview" alt="Preview tanda tangan" class="h-16 mt-4 object-contain border border-gray-200 rounded-lg p-1" />
+            <p v-if="signatureError" class="text-red-500 text-sm mt-2">{{ signatureError }}</p>
+            <p v-if="form.errors.signature_image" class="text-red-500 text-sm mt-2">{{ form.errors.signature_image }}</p>
+        </a-modal>
     </AuthenticatedLayout>
 </template>

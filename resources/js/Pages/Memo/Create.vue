@@ -10,9 +10,14 @@ import {
     SaveOutlined, 
     SendOutlined,
     LeftOutlined,
+    UploadOutlined,
+    FilePdfOutlined,
+    FileWordOutlined,
+    FileOutlined,
+    CloseCircleOutlined,
 } from '@ant-design/icons-vue';
 
-const props = defineProps({ templates: Array, branches: Array });
+const props = defineProps({ templates: Array, branches: Array, signature: { type: Object, default: null } });
 
 const defaultClosing = 'Demikian Internal Memo ini dibuat agar dapat dipergunakan sebagaimana mestinya. Terima kasih atas perhatian dan kerjasamanya.';
 
@@ -76,7 +81,16 @@ const groupedTemplates = computed(() => {
     }));
 });
 
+watch(() => form.branch_id, (val) => {
+    if (val && form.errors.branch_id) {
+        form.clearErrors('branch_id');
+    }
+});
+
 watch(() => form.template_id, (val) => {
+    if (val && form.errors.template_id) {
+        form.clearErrors('template_id');
+    }
     selectedTemplate.value = (props.templates || []).find(t => t.id == val) || null;
     if (selectedTemplate.value && (!form.title || form.title === 'Lainnya')) {
         form.title = selectedTemplate.value.name;
@@ -162,9 +176,22 @@ const parseIntegerInput = (value) => {
 const fieldErrors = ref({});
 
 const validateForm = () => {
-    const errors = {};
+    form.clearErrors();
+    if (!form.branch_id) {
+        form.setError('branch_id', 'Silakan pilih cabang terlebih dahulu.');
+        showError('Data Belum Lengkap', 'Silakan pilih cabang terlebih dahulu.');
+        return false;
+    }
+
+    if (!form.template_id) {
+        form.setError('template_id', 'Silakan pilih jenis memo terlebih dahulu.');
+        showError('Data Belum Lengkap', 'Silakan pilih jenis memo terlebih dahulu.');
+        return false;
+    }
+
     if (!selectedTemplate.value || isOtherTemplate.value) return true;
 
+    const errors = {};
     form.field_values.items.forEach((item, itemIndex) => {
         selectedTemplate.value.field_schema?.forEach((field) => {
             if (field.type === 'table') {
@@ -191,7 +218,11 @@ const validateForm = () => {
     });
 
     fieldErrors.value = errors;
-    return Object.keys(errors).length === 0;
+    if (Object.keys(errors).length > 0) {
+        showError('Data Belum Lengkap', 'Mohon lengkapi semua field yang wajib diisi sebelum mengirim.');
+        return false;
+    }
+    return true;
 };
 
 const clearError = (key) => {
@@ -202,14 +233,38 @@ const clearError = (key) => {
     }
 };
 
+const fileInputRef = ref(null);
+const triggerFileInput = () => fileInputRef.value?.click();
+const removeAttachment = () => {
+    attachment.value = null;
+    if (fileInputRef.value) fileInputRef.value.value = '';
+};
+const isPdf = (fileName) => /\.pdf$/i.test(fileName || '');
+const isWord = (fileName) => /\.(docx?|doc)$/i.test(fileName || '');
+const formatFileSize = (bytes) => {
+    if (!bytes && bytes !== 0) return '';
+    if (bytes < 1024) return bytes + ' B';
+    const kb = bytes / 1024;
+    if (kb < 1024) return kb.toFixed(1) + ' KB';
+    return (kb / (1024 * 1024)).toFixed(1) + ' MB';
+};
+
 const selectAttachment = (event) => {
-    attachment.value = event.target.files[0] || null;
+    const file = event.target.files[0] || null;
+    if (file && !isPdf(file.name) && file.type !== 'application/pdf') {
+        attachment.value = null;
+        event.target.value = '';
+        showError('Format Tidak Sesuai', 'File lampiran hanya boleh berupa PDF (.pdf).');
+        return;
+    }
+    attachment.value = file;
     if (attachment.value) attachmentRequiredError.value = '';
 };
 
 const requireAttachmentForOther = () => {
     if (isOtherTemplate.value && !attachment.value) {
-        attachmentRequiredError.value = 'Lampiran file Word/PDF wajib diunggah.';
+        attachmentRequiredError.value = 'Lampiran file PDF wajib diunggah.';
+        showError('Data Belum Lengkap', 'Lampiran file PDF wajib diunggah.');
         return false;
     }
     return true;
@@ -227,13 +282,60 @@ const submit = () => {
     });
 };
 
-const submitAndSign = () => {
-    if (!validateForm() || !requireAttachmentForOther()) return;
+const showSignatureDialog = ref(false);
+const signatureFile = ref(null);
+const signaturePreview = ref(null);
+const signatureError = ref('');
+const sendingWithSignature = ref(false);
+
+const sendNow = (signatureToUpload = null) => {
     form.submit_after_save = true;
     form.transform((data) => ({
         ...data,
         attachment: attachment.value,
-    })).post(route('memos.store'), { forceFormData: true });
+        ...(signatureToUpload ? { signature_image: signatureToUpload } : {}),
+    })).post(route('memos.store'), {
+        forceFormData: true,
+        onSuccess: () => { showSignatureDialog.value = false; },
+        onFinish: () => { sendingWithSignature.value = false; },
+    });
+};
+
+const submitAndSign = () => {
+    if (!validateForm() || !requireAttachmentForOther()) return;
+
+    // TTD belum ada: minta TTD dulu lewat dialog, tanpa pindah halaman.
+    if (!props.signature?.signature_image) {
+        showSignatureDialog.value = true;
+        return;
+    }
+
+    sendNow();
+};
+
+const selectSignature = (event) => {
+    const file = event.target.files?.[0];
+    signatureError.value = '';
+    signatureFile.value = file || null;
+    signaturePreview.value = null;
+    if (!file) return;
+    if (!['image/png', 'image/jpeg'].includes(file.type)) {
+        signatureError.value = 'Tanda tangan harus berupa file PNG atau JPG.';
+        signatureFile.value = null; event.target.value = ''; return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+        signatureError.value = 'Ukuran tanda tangan maksimal 2MB.';
+        signatureFile.value = null; event.target.value = ''; return;
+    }
+    const reader = new FileReader();
+    reader.onload = (e) => { signaturePreview.value = e.target.result; };
+    reader.readAsDataURL(file);
+};
+
+const confirmSignature = () => {
+    if (!signatureFile.value) return;
+    sendingWithSignature.value = true;
+    sendNow(signatureFile.value);
 };
 </script>
 
@@ -285,26 +387,59 @@ const submitAndSign = () => {
                 </a-form-item>
             </a-card>
 
-            <!-- Khusus Template Lainnya: Hanya 1 Field Upload File PDF/Word & Tombol Kirim -->
+            <!-- Khusus Template Lainnya: Hanya 1 Field Upload File PDF & Tombol Kirim -->
             <a-card v-if="isOtherTemplate" :bordered="false" class="mb-6 rounded-lg shadow-sm">
                 <h2 class="text-base font-semibold mb-1">Upload Berkas Memo</h2>
-                <p class="text-xs text-gray-500 mb-4">Unggah dokumen Memo Anda dalam format file PDF atau Word (maksimal 10 MB).</p>
+                <p class="text-xs text-gray-500 mb-4">Unggah dokumen Memo Anda dalam format file PDF (maksimal 10 MB).</p>
 
                 <a-form-item
-                    label="File Dokumen (PDF / Word)"
-                    :validateStatus="attachmentRequiredError ? 'error' : ''"
-                    :help="attachmentRequiredError"
+                    label="File Dokumen (PDF)"
+                    :validateStatus="(form.errors.attachment || attachmentRequiredError) ? 'error' : ''"
+                    :help="form.errors.attachment || attachmentRequiredError"
                     class="mb-4"
                 >
                     <input
+                        ref="fileInputRef"
                         type="file"
                         @change="selectAttachment"
-                        accept=".docx,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf"
-                        class="block w-full text-sm text-gray-500 file:mr-4 file:py-2.5 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                        accept=".pdf,application/pdf"
+                        style="display: none !important;"
                     />
-                    <p v-if="attachment" class="mt-2 text-xs text-gray-600 font-medium">
-                        File terpilih: {{ attachment.name }}
-                    </p>
+
+                    <div class="flex flex-wrap items-center gap-3 p-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/40 min-h-[56px]">
+                        <a-button 
+                            type="primary" 
+                            ghost
+                            class="!flex !items-center !gap-1.5"
+                            @click="triggerFileInput"
+                        >
+                            <template #icon><upload-outlined /></template>
+                            <span>{{ attachment ? 'Ganti Berkas' : 'Choose File' }}</span>
+                        </a-button>
+
+                        <span v-if="!attachment" class="text-sm text-gray-400">
+                            No file chosen
+                        </span>
+
+                        <div v-else class="inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium border bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 shadow-sm">
+                            <file-pdf-outlined v-if="isPdf(attachment.name)" class="text-red-500 text-base" />
+                            <file-word-outlined v-else-if="isWord(attachment.name)" class="text-blue-500 text-base" />
+                            <file-outlined v-else class="text-gray-400 text-base" />
+                            
+                            <span class="max-w-[280px] truncate font-medium text-slate-800 dark:text-slate-100" :title="attachment.name">{{ attachment.name }}</span>
+                            <span class="text-gray-400 text-[11px]">({{ formatFileSize(attachment.size) }})</span>
+                            
+                            <button
+                                type="button"
+                                class="ml-1 text-gray-400 hover:text-red-500 transition-colors cursor-pointer flex items-center p-0.5 rounded"
+                                title="Hapus file"
+                                aria-label="Hapus file"
+                                @click.stop="removeAttachment"
+                            >
+                                <close-circle-outlined class="text-sm" />
+                            </button>
+                        </div>
+                    </div>
                 </a-form-item>
 
                 <div class="mt-6 pt-4 border-t flex flex-col sm:flex-row justify-end gap-3">
@@ -382,10 +517,10 @@ const submitAndSign = () => {
                             <input
                                 type="file"
                                 @change="selectAttachment"
-                                accept=".docx,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf"
+                                accept=".pdf,application/pdf"
                                 class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
                             />
-                            <p class="text-xs text-gray-400 mt-2">Format: .docx atau .pdf. Untuk menjaga format dokumen, unggah PDF. Maksimal 10MB.</p>
+                            <p class="text-xs text-gray-400 mt-2">Format: .pdf (maksimal 10MB).</p>
                         </a-card>
                     </div>
                 </a-col>
@@ -405,15 +540,15 @@ const submitAndSign = () => {
                             <div v-for="field in selectedTemplate.field_schema" :key="field.key" class="mb-4">
                                 <a-form-item 
                                     :label="field.label" 
-                                    :required="field.required && !hasFieldValue(item[field.key])"
-                                    :validateStatus="form.errors['field_values.items.' + itemIndex + '.' + field.key] ? 'error' : ''"
-                                    :help="form.errors['field_values.items.' + itemIndex + '.' + field.key]"
+                                    :required="field.required"
+                                    :validateStatus="fieldErrors[`${itemIndex}.${field.key}`] || form.errors['field_values.items.' + itemIndex + '.' + field.key] ? 'error' : ''"
+                                    :help="fieldErrors[`${itemIndex}.${field.key}`] || form.errors['field_values.items.' + itemIndex + '.' + field.key]"
                                     class="mb-0"
                                 >
-                                    <a-input v-if="field.type === 'text'" v-model:value="item[field.key]" />
-                                    <a-input-number v-else-if="field.type === 'number'" v-model:value="item[field.key]" :precision="0" :formatter="value => formatNumberInput(value, isCurrencyField(field))" :parser="parseIntegerInput" @keydown="restrictToDigits" @paste="preventNonDigitPaste" class="w-full" />
-                                    <a-input v-else-if="field.type === 'date'" type="date" v-model:value="item[field.key]" />
-                                    <a-textarea v-else-if="field.type === 'textarea'" v-model:value="item[field.key]" :rows="4" />
+                                    <a-input v-if="field.type === 'text'" v-model:value="item[field.key]" @change="clearError(`${itemIndex}.${field.key}`)" />
+                                    <a-input-number v-else-if="field.type === 'number'" v-model:value="item[field.key]" :precision="0" :formatter="value => formatNumberInput(value, isCurrencyField(field))" :parser="parseIntegerInput" @keydown="restrictToDigits" @paste="preventNonDigitPaste" @change="clearError(`${itemIndex}.${field.key}`)" class="w-full" />
+                                    <a-input v-else-if="field.type === 'date'" type="date" v-model:value="item[field.key]" @change="clearError(`${itemIndex}.${field.key}`)" />
+                                    <a-textarea v-else-if="field.type === 'textarea'" v-model:value="item[field.key]" :rows="4" @change="clearError(`${itemIndex}.${field.key}`)" />
                                     
                                     <!-- Table field: multiple sub-rows (e.g. area + qty) -->
                                     <div v-else-if="field.type === 'table'" class="mt-2 space-y-3">
@@ -493,5 +628,26 @@ const submitAndSign = () => {
                 </a-col>
             </a-row>
         </a-form>
+        <!-- Modal TTD: muncul bila TTD KC belum ada saat klik Kirim -->
+        <a-modal
+            v-model:open="showSignatureDialog"
+            title="Tanda Tangan Digital KC"
+            :confirmLoading="sendingWithSignature"
+            :okButtonProps="{ disabled: sendingWithSignature || !signatureFile }"
+            okText="Tanda Tangani & Kirim ke AM"
+            cancelText="Batal"
+            @ok="confirmSignature"
+            centered
+        >
+            <p class="text-sm text-gray-500 mb-4">Masukkan tanda tangan terlebih dahulu sebelum Internal Memo dikirim ke Area Manager.</p>
+            <a-form layout="vertical">
+                <a-form-item label="Upload tanda tangan" extra="Format PNG/JPG, maksimal 2MB.">
+                    <input type="file" @change="selectSignature" accept="image/png,image/jpeg" class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" />
+                </a-form-item>
+            </a-form>
+            <img v-if="signaturePreview" :src="signaturePreview" alt="Preview tanda tangan" class="h-16 mt-4 object-contain border border-gray-200 rounded-lg p-1" />
+            <p v-if="signatureError" class="text-red-500 text-sm mt-2">{{ signatureError }}</p>
+            <p v-if="form.errors.signature_image" class="text-red-500 text-sm mt-2">{{ form.errors.signature_image }}</p>
+        </a-modal>
     </AuthenticatedLayout>
 </template>

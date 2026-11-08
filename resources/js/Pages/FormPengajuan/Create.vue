@@ -9,13 +9,14 @@ import { SaveOutlined, SendOutlined, LeftOutlined } from '@ant-design/icons-vue'
 const props = defineProps({
     branches:  { type: Array, default: () => [] },
     templates: { type: Array, default: () => [] },
+    signature: { type: Object, default: null },
 });
 
 const page = usePage();
 const { success } = useSweetAlert();
 
 const attachmentError = ref('');
-const allowedAttachmentExtensions = '.docx,.pdf';
+const allowedAttachmentExtensions = '.pdf,application/pdf';
 
 const availableTemplates = computed(() => {
     return (props.templates || []).map(t => ({
@@ -86,6 +87,11 @@ watch(() => form.template, (templateName) => {
 const selectAttachment = (event) => {
     attachmentError.value = '';
     const selectedFiles = Array.from(event.target.files || []);
+    if (selectedFiles.some(file => !/\.pdf$/i.test(file.name || '') && file.type !== 'application/pdf')) {
+        attachmentError.value = 'Format file lampiran harus berupa PDF (.pdf).';
+        event.target.value = '';
+        return;
+    }
     const allFiles = [...form.attachments, ...selectedFiles];
 
     if (allFiles.length > 3) {
@@ -109,9 +115,68 @@ const resetOtherLeaveType = () => {
     form.meta.request_data.leave_type_other = '';
 };
 
-const saving = ref('');
+const fpFieldErrors = ref({});
 
-const persist = (sendAfterSave) => {
+const clearFpError = (key) => {
+    if (fpFieldErrors.value[key]) {
+        const updated = { ...fpFieldErrors.value };
+        delete updated[key];
+        fpFieldErrors.value = updated;
+    }
+};
+
+const validateFpForm = () => {
+    const errors = {};
+    const rd = form.meta.request_data;
+
+    if (!form.branch_id) {
+        form.setError('branch_id', 'Silakan pilih cabang terlebih dahulu.');
+        return false;
+    }
+    if (!form.template) {
+        form.setError('template', 'Silakan pilih jenis form pengajuan.');
+        return false;
+    }
+
+    if (form.template === 'Form Permohonan Pinjaman (FPP)') {
+        if (!rd.full_name?.trim()) errors['full_name'] = 'Nama Lengkap wajib diisi';
+        if (!rd.position?.trim()) errors['position'] = 'Jabatan wajib diisi';
+        if (!rd.work_location?.trim()) errors['work_location'] = 'Cabang/Lokasi Kerja wajib diisi';
+        if (!rd.employment_date?.trim()) errors['employment_date'] = 'Tanggal Masuk Kerja wajib diisi';
+        const loanVal = String(rd.loan_amount ?? '').replace(/\D/g, '');
+        if (!loanVal) errors['loan_amount'] = 'Jumlah Pinjaman wajib diisi';
+        if (!rd.repayment_months) errors['repayment_months'] = 'Lama Pengembalian wajib diisi';
+        if (!rd.reason?.trim()) errors['reason'] = 'Alasan Pinjaman wajib diisi';
+    } else if (form.template === 'Form Ijin Tidak Masuk Kerja (FITMK)') {
+        if (!rd.full_name?.trim()) errors['full_name'] = 'Nama wajib diisi';
+        if (!rd.start_date?.trim()) errors['start_date'] = 'Tanggal Ijin wajib diisi';
+        if (!rd.duration) errors['duration'] = 'Durasi wajib diisi';
+        if (!rd.reason?.trim()) errors['reason'] = 'Alasan wajib diisi';
+    }
+
+    fpFieldErrors.value = errors;
+    return Object.keys(errors).length === 0;
+};
+
+const saving = ref('');
+const showSignatureDialog = ref(false);
+const signatureFile = ref(null);
+const signaturePreview = ref(null);
+const signatureError = ref('');
+
+const persist = (sendAfterSave, signatureToUpload = null) => {
+    form.clearErrors();
+    if (!validateFpForm()) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+    }
+
+    // TTD belum ada: minta TTD dulu lewat dialog, tanpa pindah halaman.
+    if (sendAfterSave && !props.signature?.signature_image && !signatureToUpload) {
+        showSignatureDialog.value = true;
+        return;
+    }
+
     saving.value = sendAfterSave ? 'send' : 'draft';
     form.transform(data => ({
         title: data.title || data.template,
@@ -121,10 +186,35 @@ const persist = (sendAfterSave) => {
         submit: false,
         submit_after_save: sendAfterSave,
         attachments: data.attachments,
+        ...(signatureToUpload ? { signature_image: signatureToUpload } : {}),
     })).post(route('form-pengajuan.store'), {
         forceFormData: true,
+        onSuccess: () => { showSignatureDialog.value = false; },
         onFinish: () => { saving.value = ''; },
     });
+};
+
+const selectSignature = (event) => {
+    const file = event.target.files?.[0];
+    signatureError.value = '';
+    signatureFile.value = file || null;
+    signaturePreview.value = null;
+    if (!file) return;
+    if (!['image/png', 'image/jpeg'].includes(file.type)) {
+        signatureError.value = 'Format harus PNG atau JPG.';
+        signatureFile.value = null; event.target.value = ''; return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+        signatureError.value = 'Ukuran maksimal 2MB.';
+        signatureFile.value = null; event.target.value = ''; return;
+    }
+    const reader = new FileReader();
+    reader.onload = (e) => { signaturePreview.value = e.target.result; };
+    reader.readAsDataURL(file);
+};
+
+const confirmSignature = () => {
+    if (signatureFile.value) persist(true, signatureFile.value);
 };
 
 const submit = () => persist(false);
@@ -196,7 +286,7 @@ const submitAndSend = () => persist(true);
                         <a-card :bordered="false" class="rounded-lg shadow-sm">
                             <h2 class="text-sm font-semibold mb-1">Lampiran Pendukung</h2>
                             <p class="text-xs text-gray-400 mb-3">
-                                Unggah file DOCX atau PDF. Maksimal 3 file, 10 MB per file.
+                                Unggah file PDF. Maksimal 3 file, 10 MB per file.
                             </p>
                             <input
                                 type="file"
@@ -238,23 +328,23 @@ const submitAndSend = () => persist(true);
                                 />
                                 <a-row :gutter="12">
                                     <a-col :xs="24" :md="12">
-                                        <a-form-item label="Nama Lengkap" :validateStatus="form.errors['meta.request_data.full_name'] ? 'error' : ''" :help="form.errors['meta.request_data.full_name']">
-                                            <a-input v-model:value="form.meta.request_data.full_name" />
+                                        <a-form-item label="Nama Lengkap" :validateStatus="fpFieldErrors.full_name || form.errors['meta.request_data.full_name'] ? 'error' : ''" :help="fpFieldErrors.full_name || form.errors['meta.request_data.full_name']">
+                                            <a-input v-model:value="form.meta.request_data.full_name" @change="clearFpError('full_name')" />
                                         </a-form-item>
                                     </a-col>
                                     <a-col :xs="24" :md="12">
-                                        <a-form-item label="Jabatan" :validateStatus="form.errors['meta.request_data.position'] ? 'error' : ''" :help="form.errors['meta.request_data.position']">
-                                            <a-input v-model:value="form.meta.request_data.position" />
+                                        <a-form-item label="Jabatan" :validateStatus="fpFieldErrors.position || form.errors['meta.request_data.position'] ? 'error' : ''" :help="fpFieldErrors.position || form.errors['meta.request_data.position']">
+                                            <a-input v-model:value="form.meta.request_data.position" @change="clearFpError('position')" />
                                         </a-form-item>
                                     </a-col>
                                     <a-col :xs="24" :md="12">
-                                        <a-form-item label="Cabang / Lokasi Kerja" :validateStatus="form.errors['meta.request_data.work_location'] ? 'error' : ''" :help="form.errors['meta.request_data.work_location']">
-                                            <a-input v-model:value="form.meta.request_data.work_location" />
+                                        <a-form-item label="Cabang / Lokasi Kerja" :validateStatus="fpFieldErrors.work_location || form.errors['meta.request_data.work_location'] ? 'error' : ''" :help="fpFieldErrors.work_location || form.errors['meta.request_data.work_location']">
+                                            <a-input v-model:value="form.meta.request_data.work_location" @change="clearFpError('work_location')" />
                                         </a-form-item>
                                     </a-col>
                                     <a-col :xs="24" :md="12">
-                                        <a-form-item label="Tanggal Masuk Kerja" :validateStatus="form.errors['meta.request_data.employment_date'] ? 'error' : ''" :help="form.errors['meta.request_data.employment_date']">
-                                            <a-input v-model:value="form.meta.request_data.employment_date" type="date" />
+                                        <a-form-item label="Tanggal Masuk Kerja" :validateStatus="fpFieldErrors.employment_date || form.errors['meta.request_data.employment_date'] ? 'error' : ''" :help="fpFieldErrors.employment_date || form.errors['meta.request_data.employment_date']">
+                                            <a-input v-model:value="form.meta.request_data.employment_date" type="date" @change="clearFpError('employment_date')" />
                                         </a-form-item>
                                     </a-col>
                                     <a-col :xs="24" :md="8">
@@ -283,13 +373,13 @@ const submitAndSend = () => persist(true);
                                         </a-form-item>
                                     </a-col>
                                     <a-col :xs="24" :md="12">
-                                        <a-form-item label="Jumlah pinjaman yang diajukan" :validateStatus="form.errors['meta.request_data.loan_amount'] ? 'error' : ''" :help="form.errors['meta.request_data.loan_amount']">
-                                            <a-input v-model:value="loanAmount" placeholder="Contoh: 5.000.000" />
+                                        <a-form-item label="Jumlah pinjaman yang diajukan" :validateStatus="fpFieldErrors.loan_amount || form.errors['meta.request_data.loan_amount'] ? 'error' : ''" :help="fpFieldErrors.loan_amount || form.errors['meta.request_data.loan_amount']">
+                                            <a-input v-model:value="loanAmount" placeholder="Contoh: 5.000.000" @change="clearFpError('loan_amount')" />
                                         </a-form-item>
                                     </a-col>
                                     <a-col :xs="24" :md="12">
-                                        <a-form-item label="Lama pengembalian (bulan)" :validateStatus="form.errors['meta.request_data.repayment_months'] ? 'error' : ''" :help="form.errors['meta.request_data.repayment_months']">
-                                            <a-input-number v-model:value="form.meta.request_data.repayment_months" :min="1" @keydown="restrictToDigits" @paste="preventNonDigitPaste" class="w-full" />
+                                        <a-form-item label="Lama pengembalian (bulan)" :validateStatus="fpFieldErrors.repayment_months || form.errors['meta.request_data.repayment_months'] ? 'error' : ''" :help="fpFieldErrors.repayment_months || form.errors['meta.request_data.repayment_months']">
+                                            <a-input-number v-model:value="form.meta.request_data.repayment_months" :min="1" @keydown="restrictToDigits" @paste="preventNonDigitPaste" @change="clearFpError('repayment_months')" class="w-full" />
                                         </a-form-item>
                                     </a-col>
                                     <a-col :xs="24" :md="12">
@@ -309,8 +399,8 @@ const submitAndSend = () => persist(true);
                                         </a-form-item>
                                     </a-col>
                                     <a-col :span="24">
-                                        <a-form-item label="Alasan Pinjaman" :validateStatus="form.errors['meta.request_data.reason'] ? 'error' : ''" :help="form.errors['meta.request_data.reason']">
-                                            <a-textarea v-model:value="form.meta.request_data.reason" :rows="4" />
+                                        <a-form-item label="Alasan Pinjaman" :validateStatus="fpFieldErrors.reason || form.errors['meta.request_data.reason'] ? 'error' : ''" :help="fpFieldErrors.reason || form.errors['meta.request_data.reason']">
+                                            <a-textarea v-model:value="form.meta.request_data.reason" :rows="4" @change="clearFpError('reason')" />
                                         </a-form-item>
                                     </a-col>
                                 </a-row>
@@ -327,8 +417,8 @@ const submitAndSend = () => persist(true);
                                 />
                                 <a-row :gutter="12">
                                     <a-col :xs="24" :md="12">
-                                        <a-form-item label="Nama" :validateStatus="form.errors['meta.request_data.full_name'] ? 'error' : ''" :help="form.errors['meta.request_data.full_name']">
-                                            <a-input v-model:value="form.meta.request_data.full_name" />
+                                        <a-form-item label="Nama" :validateStatus="fpFieldErrors.full_name || form.errors['meta.request_data.full_name'] ? 'error' : ''" :help="fpFieldErrors.full_name || form.errors['meta.request_data.full_name']">
+                                            <a-input v-model:value="form.meta.request_data.full_name" @change="clearFpError('full_name')" />
                                         </a-form-item>
                                     </a-col>
                                     <a-col :xs="24" :md="12">
@@ -347,18 +437,18 @@ const submitAndSend = () => persist(true);
                                         </a-form-item>
                                     </a-col>
                                     <a-col :xs="24" :md="12">
-                                        <a-form-item label="Tanggal ijin tidak masuk kerja" :validateStatus="form.errors['meta.request_data.start_date'] ? 'error' : ''" :help="form.errors['meta.request_data.start_date']">
-                                            <a-input v-model:value="form.meta.request_data.start_date" type="date" />
+                                        <a-form-item label="Tanggal ijin tidak masuk kerja" :validateStatus="fpFieldErrors.start_date || form.errors['meta.request_data.start_date'] ? 'error' : ''" :help="fpFieldErrors.start_date || form.errors['meta.request_data.start_date']">
+                                            <a-input v-model:value="form.meta.request_data.start_date" type="date" @change="clearFpError('start_date')" />
                                         </a-form-item>
                                     </a-col>
                                     <a-col :xs="24" :md="12">
-                                        <a-form-item label="Durasi (hari)" :validateStatus="form.errors['meta.request_data.duration'] ? 'error' : ''" :help="form.errors['meta.request_data.duration']">
-                                            <a-input-number v-model:value="form.meta.request_data.duration" :min="1" @keydown="restrictToDigits" @paste="preventNonDigitPaste" class="w-full" />
+                                        <a-form-item label="Durasi (hari)" :validateStatus="fpFieldErrors.duration || form.errors['meta.request_data.duration'] ? 'error' : ''" :help="fpFieldErrors.duration || form.errors['meta.request_data.duration']">
+                                            <a-input-number v-model:value="form.meta.request_data.duration" :min="1" @keydown="restrictToDigits" @paste="preventNonDigitPaste" @change="clearFpError('duration')" class="w-full" />
                                         </a-form-item>
                                     </a-col>
                                     <a-col :span="24">
-                                        <a-form-item label="Alasan ijin tidak masuk kerja" :validateStatus="form.errors['meta.request_data.reason'] ? 'error' : ''" :help="form.errors['meta.request_data.reason']">
-                                            <a-textarea v-model:value="form.meta.request_data.reason" :rows="3" />
+                                        <a-form-item label="Alasan ijin tidak masuk kerja" :validateStatus="fpFieldErrors.reason || form.errors['meta.request_data.reason'] ? 'error' : ''" :help="fpFieldErrors.reason || form.errors['meta.request_data.reason']">
+                                            <a-textarea v-model:value="form.meta.request_data.reason" :rows="3" @change="clearFpError('reason')" />
                                         </a-form-item>
                                     </a-col>
                                     <a-col :xs="24" :md="12">
@@ -395,5 +485,26 @@ const submitAndSend = () => persist(true);
                 </a-col>
             </a-row>
         </a-form>
+        <!-- Modal TTD: muncul bila TTD KC belum ada saat klik Kirim -->
+        <a-modal
+            v-model:open="showSignatureDialog"
+            title="Tanda Tangan Digital KC"
+            :confirmLoading="saving === 'send'"
+            :okButtonProps="{ disabled: saving === 'send' || !signatureFile }"
+            okText="Tanda Tangani & Kirim ke AM"
+            cancelText="Batal"
+            @ok="confirmSignature"
+            centered
+        >
+            <p class="text-sm text-gray-500 mb-4">Masukkan tanda tangan terlebih dahulu sebelum Form Pengajuan dikirim ke Area Manager.</p>
+            <a-form layout="vertical">
+                <a-form-item label="Upload tanda tangan" extra="Format PNG/JPG, maksimal 2MB.">
+                    <input type="file" @change="selectSignature" accept="image/png,image/jpeg" class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" />
+                </a-form-item>
+            </a-form>
+            <img v-if="signaturePreview" :src="signaturePreview" alt="Preview tanda tangan" class="h-16 mt-4 object-contain border border-gray-200 rounded-lg p-1" />
+            <p v-if="signatureError" class="text-red-500 text-sm mt-2">{{ signatureError }}</p>
+            <p v-if="form.errors.signature_image" class="text-red-500 text-sm mt-2">{{ form.errors.signature_image }}</p>
+        </a-modal>
     </AuthenticatedLayout>
 </template>
