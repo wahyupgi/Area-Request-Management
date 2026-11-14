@@ -9,6 +9,7 @@ use App\Features\Memo\Requests\UpdateMemoRequest;
 use App\Features\Memo\Requests\UploadAttachmentRequest;
 use App\Features\Memo\Services\MemoService;
 use App\Http\Controllers\Controller;
+use App\Features\Memo\MemoTemplateDefaults;
 use App\Models\Memo;
 use App\Models\MemoAttachment;
 use App\Models\MemoTemplate;
@@ -48,7 +49,7 @@ class MemoController extends Controller
      */
     public function create()
     {
-        MemoTemplate::ensureRequiredMemoDefaults();
+        MemoTemplateDefaults::ensureRequiredMemoDefaults();
         $templates = MemoTemplate::where('is_active', true)
             ->where('type', 'memo')
             ->get();
@@ -123,7 +124,7 @@ class MemoController extends Controller
                 ->with('error', 'Memo tidak bisa diedit.');
         }
 
-        MemoTemplate::ensureRequiredMemoDefaults();
+        MemoTemplateDefaults::ensureRequiredMemoDefaults();
 
         $memo->load(['template', 'attachments', 'approvals.approver', 'creator.digitalSignature']);
         $templates = MemoTemplate::where('is_active', true)

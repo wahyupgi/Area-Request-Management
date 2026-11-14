@@ -35,7 +35,7 @@ Route::middleware('role:AM')->group(function () {
 
     // Template signature schema management
     Route::get('/signature/settings', [SignatureController::class, 'settings'])->name('signature.settings');
-    Route::put('/signature/settings/{template}', [SignatureController::class, 'updateSettings'])->name('signature.settings.update');
+    Route::put('/signature/settings/{type}/{template}', [SignatureController::class, 'updateSettings'])->name('signature.settings.update');
 });
 
 // KC & AM can both view approval history and update meta

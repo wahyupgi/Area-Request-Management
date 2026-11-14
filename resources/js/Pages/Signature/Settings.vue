@@ -20,6 +20,7 @@ const documentTypes = [
 ];
 const activeType = ref('memo');
 const templateType = (template) => template.type || 'memo';
+const templateKey = (template) => `${templateType(template)}-${template.id}`;
 const templatesByType = computed(() => Object.fromEntries(
     documentTypes.map((type) => [type.key, (props.templates || []).filter((template) => templateType(template) === type.key)])
 ));
@@ -45,31 +46,34 @@ const defaultSlots = (template) => {
 };
 
 (props.templates || []).forEach((template) => {
-    visibleAdditionalSlots[template.id] = Math.min(2, Math.max(0, (template.signature_schema || []).length - 2));
-    forms[template.id] = useForm({
+    const key = templateKey(template);
+    visibleAdditionalSlots[key] = Math.min(2, Math.max(0, (template.signature_schema || []).length - 2));
+    forms[key] = useForm({
         signature_schema: defaultSlots(template),
     });
 });
 
 const addSlot = (template) => {
-    const form = forms[template.id];
-    const nextIndex = visibleAdditionalSlots[template.id] + 2;
+    const key = templateKey(template);
+    const form = forms[key];
+    const nextIndex = visibleAdditionalSlots[key] + 2;
     if (nextIndex >= 4) return;
 
     if (!form.signature_schema[nextIndex]) {
         form.signature_schema.splice(nextIndex, 0, { name: '', role: '', location: 'document' });
     }
 
-    visibleAdditionalSlots[template.id] += 1;
+    visibleAdditionalSlots[key] += 1;
 };
 
 const removeSlot = (template, additionalIndex) => {
-    forms[template.id].signature_schema.splice(additionalIndex + 2, 1);
-    visibleAdditionalSlots[template.id] -= 1;
+    const key = templateKey(template);
+    forms[key].signature_schema.splice(additionalIndex + 2, 1);
+    visibleAdditionalSlots[key] -= 1;
 };
 
 const save = (template) => {
-    const form = forms[template.id];
+    const form = forms[templateKey(template)];
     const signatureSchema = form.signature_schema.map((slot) => ({ ...slot }));
 
     while (signatureSchema.length > 2) {
@@ -81,7 +85,10 @@ const save = (template) => {
     signatureSchema[0] = { ...automaticSlots[0] };
     signatureSchema[1] = { ...automaticSlots[1] };
 
-    form.transform(() => ({ signature_schema: signatureSchema })).put(route('signature.settings.update', template.id), {
+    form.transform(() => ({ signature_schema: signatureSchema })).put(route('signature.settings.update', {
+        type: templateType(template),
+        template: template.id,
+    }), {
         preserveScroll: true,
         onSuccess: () => success('Pengaturan tanda tangan template berhasil disimpan.'),
     });
@@ -104,9 +111,9 @@ const save = (template) => {
                     :tab="`${type.label} (${templatesByType[type.key].length})`"
                 >
                     <a-empty v-if="!templatesByType[type.key].length" description="Belum ada template" />
-            <a-card 
+            <a-card
                 v-for="template in templatesByType[type.key]" 
-                :key="template.id" 
+                :key="templateKey(template)"
                 :bordered="false" 
                 class="bg-slate-800/50 border border-white/5 mb-6"
             >
@@ -120,7 +127,7 @@ const save = (template) => {
                     <a-button
                         type="dashed"
                         size="small"
-                        :disabled="visibleAdditionalSlots[template.id] >= 2"
+                        :disabled="visibleAdditionalSlots[templateKey(template)] >= 2"
                         @click="addSlot(template)"
                     >
                         <template #icon><PlusOutlined /></template>
@@ -128,8 +135,8 @@ const save = (template) => {
                     </a-button>
                 </template>
                 <a-form layout="vertical">
-                    <div 
-                        v-for="(slot, additionalIndex) in forms[template.id].signature_schema.slice(2, 2 + visibleAdditionalSlots[template.id])" 
+                    <div
+                        v-for="(slot, additionalIndex) in forms[templateKey(template)].signature_schema.slice(2, 2 + visibleAdditionalSlots[templateKey(template)])"
                         :key="additionalIndex" 
                         class="bg-slate-700/30 rounded-xl p-5 relative border border-white/5 mb-4"
                     >
@@ -159,12 +166,12 @@ const save = (template) => {
                         </div>
                     </div>
 
-                    <div v-if="forms[template.id].errors.signature_schema" class="text-red-400 text-sm mb-4">
-                        {{ forms[template.id].errors.signature_schema }}
+                    <div v-if="forms[templateKey(template)].errors.signature_schema" class="text-red-400 text-sm mb-4">
+                        {{ forms[templateKey(template)].errors.signature_schema }}
                     </div>
 
                     <div class="mt-4 flex justify-end">
-                        <a-button type="primary" :loading="forms[template.id].processing" @click="save(template)">
+                        <a-button type="primary" :loading="forms[templateKey(template)].processing" @click="save(template)">
                             <template #icon><SaveOutlined /></template>
                             Simpan
                         </a-button>

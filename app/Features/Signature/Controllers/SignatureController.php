@@ -6,6 +6,8 @@ use App\Features\Signature\Requests\StoreSignatureRequest;
 use App\Features\Signature\Requests\UpdateSignatureSettingsRequest;
 use App\Http\Controllers\Controller;
 use App\Models\DigitalSignature;
+use App\Models\BATemplate;
+use App\Models\FPTemplate;
 use App\Models\MemoTemplate;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Storage;
@@ -67,20 +69,31 @@ class SignatureController extends Controller
         abort_unless(auth()->user()->isAM(), 403);
 
         return Inertia::render('Signature/Settings', [
-            'templates' => MemoTemplate::where('is_active', true)
-                ->orderBy('category')
-                ->orderBy('name')
-                ->get(['id', 'name', 'type', 'category', 'signature_schema']),
+            'templates' => MemoTemplate::where('is_active', true)->get()
+                ->concat(BATemplate::where('is_active', true)->get())
+                ->concat(FPTemplate::where('is_active', true)->get())
+                ->sortBy([
+                    ['category', 'asc'],
+                    ['name', 'asc'],
+                ])
+                ->values(),
         ]);
     }
 
     /**
      * Update signature schema for a template.
      */
-    public function updateSettings(UpdateSignatureSettingsRequest $request, MemoTemplate $template)
+    public function updateSettings(UpdateSignatureSettingsRequest $request, string $type, int $template)
     {
         abort_unless(auth()->user()->isAM(), 403);
 
+        $templateModel = match ($type) {
+            'memo' => MemoTemplate::class,
+            'ba' => BATemplate::class,
+            'form' => FPTemplate::class,
+            default => abort(404),
+        };
+        $template = $templateModel::findOrFail($template);
         $validated = $request->validated();
         $additionalSlots = collect($validated['signature_schema'] ?? [])->slice(2);
 

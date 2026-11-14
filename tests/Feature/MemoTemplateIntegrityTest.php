@@ -3,7 +3,12 @@
 namespace Tests\Feature;
 
 use App\Models\MemoTemplate;
+use App\Models\BATemplate;
+use App\Models\FPTemplate;
 use App\Models\User;
+use App\Features\BeritaAcara\BATemplateDefaults;
+use App\Features\FormPengajuan\FPTemplateDefaults;
+use App\Features\Memo\MemoTemplateDefaults;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -22,15 +27,14 @@ class MemoTemplateIntegrityTest extends TestCase
             'role' => 'ADMIN',
         ]);
 
-        $requiredTemplates = [
+        $requiredMemoTemplates = [
             'Pengajuan Inventaris Cabang',
             'Pengajuan Inventori/Kipas',
             'FIN - Pemberitahuan Kas Keluar',
             'HRD - Permohonan Permintaan SDM',
-            'Pergantian Rekening Ewallet',
         ];
 
-        foreach ($requiredTemplates as $name) {
+        foreach ($requiredMemoTemplates as $name) {
             MemoTemplate::create([
                 'name' => $name,
                 'category' => 'GA',
@@ -40,25 +44,84 @@ class MemoTemplateIntegrityTest extends TestCase
             ]);
         }
 
-        foreach ($requiredTemplates as $name) {
+        foreach ($requiredMemoTemplates as $name) {
             MemoTemplate::where('name', $name)->delete();
         }
 
-        MemoTemplate::ensureRequiredDefaults();
+        MemoTemplateDefaults::ensureRequiredMemoDefaults();
+        BATemplateDefaults::ensureRequiredBaDefaults();
+        FPTemplateDefaults::ensureRequiredFormDefaults();
 
-        foreach ($requiredTemplates as $name) {
+        foreach ($requiredMemoTemplates as $name) {
             $this->assertDatabaseHas('memo_templates', [
                 'name' => $name,
                 'is_active' => true,
             ]);
         }
 
-        $ewalletTemplate = MemoTemplate::where('name', 'Pergantian Rekening Ewallet')->firstOrFail();
-        $this->assertSame('ba', $ewalletTemplate->type);
+        $this->assertDatabaseHas('ba_templates', [
+            'name' => 'Pergantian Rekening Ewallet',
+            'type' => 'ba',
+            'is_active' => true,
+        ]);
+        $this->assertDatabaseMissing('memo_templates', [
+            'name' => 'Pergantian Rekening Ewallet',
+        ]);
+        $ewalletTemplate = BATemplate::where('name', 'Pergantian Rekening Ewallet')->firstOrFail();
         $this->assertSame(
             ['cabang', 'nama_karyawan', 'rekening_sebelumnya', 'rekening_setelahnya', 'keterangan'],
             array_column($ewalletTemplate->field_schema, 'key')
         );
+        $this->assertDatabaseHas('fp_templates', [
+            'name' => 'Form Permohonan Pinjaman (FPP)',
+            'type' => 'form',
+            'is_active' => true,
+        ]);
+        $this->assertDatabaseMissing('memo_templates', [
+            'name' => 'Form Permohonan Pinjaman (FPP)',
+        ]);
+    }
+
+    public function test_admin_creates_berita_acara_and_form_templates_in_their_own_tables(): void
+    {
+        $admin = User::factory()->create(['role' => 'ADMIN']);
+        $template = [
+            'name' => 'Template Terpisah',
+            'category' => 'Umum',
+            'field_schema' => [
+                ['key' => 'uraian', 'label' => 'Uraian', 'type' => 'text', 'required' => true],
+            ],
+        ];
+
+        $this->actingAs($admin)
+            ->post(route('admin.templates.store'), $template + ['type' => 'ba'])
+            ->assertRedirect(route('admin.templates.index'));
+
+        $this->assertDatabaseHas('ba_templates', ['name' => 'Template Terpisah', 'type' => 'ba']);
+        $this->assertDatabaseMissing('memo_templates', ['name' => 'Template Terpisah']);
+
+        $this->actingAs($admin)
+            ->post(route('admin.templates.store'), $template + ['type' => 'form'])
+            ->assertRedirect(route('admin.templates.index'));
+
+        $this->assertDatabaseHas('fp_templates', ['name' => 'Template Terpisah', 'type' => 'form']);
+        $this->assertDatabaseMissing('memo_templates', ['name' => 'Template Terpisah']);
+        $baTemplate = BATemplate::where('name', 'Template Terpisah')->firstOrFail();
+        $formTemplate = FPTemplate::where('name', 'Template Terpisah')->firstOrFail();
+
+        $this->actingAs($admin)
+            ->get(route('admin.templates.edit', ['type' => 'ba', 'template' => $baTemplate->id]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Templates/Edit')
+                ->where('template.type', 'ba'));
+
+        $this->actingAs($admin)
+            ->get(route('admin.templates.edit', ['type' => 'form', 'template' => $formTemplate->id]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Templates/Edit')
+                ->where('template.type', 'form'));
     }
 
     public function test_other_memo_template_is_listed_and_keeps_admin_changes(): void

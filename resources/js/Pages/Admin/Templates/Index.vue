@@ -14,13 +14,15 @@ const templatesMemo = computed(() => props.templates.filter(t => t.type === 'mem
 const templatesBA = computed(() => props.templates.filter(t => t.type === 'ba'));
 const templatesForm = computed(() => props.templates.filter(t => t.type === 'form'));
 const expandedTemplateId = ref(null);
+const templateKey = (template) => `${template.type}-${template.id}`;
 
 const toggleActive = (template) => {
-    router.post(route('admin.templates.toggle', template.id));
+    router.post(route('admin.templates.toggle', { type: template.type, template: template.id }));
 };
 
 const toggleExpanded = (template) => {
-    expandedTemplateId.value = expandedTemplateId.value === template.id ? null : template.id;
+    const key = templateKey(template);
+    expandedTemplateId.value = expandedTemplateId.value === key ? null : key;
 };
 </script>
 
@@ -28,7 +30,7 @@ const toggleExpanded = (template) => {
     <Head title="Kelola Template" />
     <AuthenticatedLayout>
         <template #header>
-            <h1 class="text-xl font-bold text-white">Kelola Template Memo</h1>
+            <h1 class="text-xl font-bold text-white">Kelola Template Dokumen</h1>
         </template>
 
         <div class="admin-master-page admin-template-page max-w-6xl">
@@ -60,14 +62,14 @@ const toggleExpanded = (template) => {
                                             <button
                                                 type="button"
                                                 class="text-white font-semibold text-base text-left"
-                                                :aria-expanded="expandedTemplateId === item.id"
+                                                :aria-expanded="expandedTemplateId === templateKey(item)"
                                                 @click="toggleExpanded(item)"
                                             >
                                                 {{ item.name }}
                                             </button>
                                         </template>
                                         <template #description>
-                                            <div v-if="expandedTemplateId === item.id" class="mt-2">
+                                            <div v-if="expandedTemplateId === templateKey(item)" class="mt-2">
                                                 <div class="flex flex-wrap items-center gap-2 mb-3">
                                                     <a-tag v-if="item.category" color="blue">{{ item.category }}</a-tag>
                                                     <a-tag :color="item.is_active ? 'success' : 'error'">
@@ -89,7 +91,7 @@ const toggleExpanded = (template) => {
                                                         </template>
                                                         {{ item.is_active ? 'Nonaktifkan' : 'Aktifkan' }}
                                                     </a-button>
-                                                    <Link :href="route('admin.templates.edit', item.id)">
+                                                    <Link :href="route('admin.templates.edit', { type: item.type, template: item.id })">
                                                         <a-button type="link" class="admin-action-button admin-action-edit">
                                                             <template #icon><EditOutlined /></template>
                                                             Edit
@@ -118,14 +120,14 @@ const toggleExpanded = (template) => {
                                             <button
                                                 type="button"
                                                 class="text-white font-semibold text-base text-left"
-                                                :aria-expanded="expandedTemplateId === item.id"
+                                                :aria-expanded="expandedTemplateId === templateKey(item)"
                                                 @click="toggleExpanded(item)"
                                             >
                                                 {{ item.name }}
                                             </button>
                                         </template>
                                         <template #description>
-                                            <div v-if="expandedTemplateId === item.id" class="mt-2">
+                                            <div v-if="expandedTemplateId === templateKey(item)" class="mt-2">
                                                 <div class="flex flex-wrap items-center gap-2 mb-3">
                                                     <a-tag v-if="item.category" color="blue">{{ item.category }}</a-tag>
                                                     <a-tag :color="item.is_active ? 'success' : 'error'">
@@ -147,7 +149,7 @@ const toggleExpanded = (template) => {
                                                         </template>
                                                         {{ item.is_active ? 'Nonaktifkan' : 'Aktifkan' }}
                                                     </a-button>
-                                                    <Link :href="route('admin.templates.edit', item.id)">
+                                                    <Link :href="route('admin.templates.edit', { type: item.type, template: item.id })">
                                                         <a-button type="link" class="admin-action-button admin-action-edit">
                                                             <template #icon><EditOutlined /></template>
                                                             Edit
@@ -176,14 +178,14 @@ const toggleExpanded = (template) => {
                                             <button
                                                 type="button"
                                                 class="text-white font-semibold text-base text-left"
-                                                :aria-expanded="expandedTemplateId === item.id"
+                                                :aria-expanded="expandedTemplateId === templateKey(item)"
                                                 @click="toggleExpanded(item)"
                                             >
                                                 {{ item.name }}
                                             </button>
                                         </template>
                                         <template #description>
-                                            <div v-if="expandedTemplateId === item.id" class="mt-2">
+                                            <div v-if="expandedTemplateId === templateKey(item)" class="mt-2">
                                                 <div class="flex flex-wrap items-center gap-2 mb-3">
                                                     <a-tag v-if="item.category" color="blue">{{ item.category }}</a-tag>
                                                     <a-tag :color="item.is_active ? 'success' : 'error'">
@@ -205,7 +207,7 @@ const toggleExpanded = (template) => {
                                                         </template>
                                                         {{ item.is_active ? 'Nonaktifkan' : 'Aktifkan' }}
                                                     </a-button>
-                                                    <Link :href="route('admin.templates.edit', item.id)">
+                                                    <Link :href="route('admin.templates.edit', { type: item.type, template: item.id })">
                                                         <a-button type="link" class="admin-action-button admin-action-edit">
                                                             <template #icon><EditOutlined /></template>
                                                             Edit

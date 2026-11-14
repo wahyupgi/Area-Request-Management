@@ -3,9 +3,11 @@
 namespace App\Features\BeritaAcara\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Features\BeritaAcara\BATemplateDefaults;
 use App\Models\BeritaAcara;
 use App\Models\BeritaAcaraAttachment;
 use App\Models\Branch;
+use App\Models\BATemplate;
 use App\Mail\DocumentSubmitted;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -21,7 +23,7 @@ class BeritaAcaraController extends Controller
      */
     public function create()
     {
-        \App\Models\MemoTemplate::ensureRequiredBaDefaults();
+        BATemplateDefaults::ensureRequiredBaDefaults();
 
         return Inertia::render('BeritaAcara/Create', [
             'branches' => auth()->user()
@@ -30,8 +32,7 @@ class BeritaAcaraController extends Controller
                 ->orderBy('name')
                 ->get(['branches.id', 'branches.name', 'branches.area_id']),
             'signature' => auth()->user()->digitalSignature,
-            'templates' => \App\Models\MemoTemplate::where('is_active', true)
-                ->where('type', 'ba')
+            'templates' => BATemplate::where('is_active', true)
                 ->get(),
         ]);
     }
@@ -163,7 +164,7 @@ class BeritaAcaraController extends Controller
                 ->with('error', 'Berita Acara tidak bisa diedit.');
         }
 
-        \App\Models\MemoTemplate::ensureRequiredBaDefaults();
+        BATemplateDefaults::ensureRequiredBaDefaults();
         $beritaAcara->load(['branch.area', 'attachments', 'creator.digitalSignature']);
 
         return Inertia::render('BeritaAcara/Edit', [
@@ -174,8 +175,7 @@ class BeritaAcaraController extends Controller
                 ->with('area:id,name')
                 ->orderBy('name')
                 ->get(['branches.id', 'branches.name', 'branches.area_id']),
-            'templates'   => \App\Models\MemoTemplate::where('is_active', true)
-                ->where('type', 'ba')
+            'templates'   => BATemplate::where('is_active', true)
                 ->get(),
         ]);
     }

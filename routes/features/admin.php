@@ -11,9 +11,9 @@ Route::middleware('role:ADMIN')->prefix('admin')->name('admin.')->group(function
     Route::get('/templates', [TemplateController::class, 'index'])->name('templates.index');
     Route::get('/templates/create', [TemplateController::class, 'create'])->name('templates.create');
     Route::post('/templates', [TemplateController::class, 'store'])->name('templates.store');
-    Route::get('/templates/{template}/edit', [TemplateController::class, 'edit'])->name('templates.edit');
-    Route::put('/templates/{template}', [TemplateController::class, 'update'])->name('templates.update');
-    Route::post('/templates/{template}/toggle', [TemplateController::class, 'toggleActive'])->name('templates.toggle');
+    Route::get('/templates/{type}/{template}/edit', [TemplateController::class, 'edit'])->name('templates.edit');
+    Route::put('/templates/{type}/{template}', [TemplateController::class, 'update'])->name('templates.update');
+    Route::post('/templates/{type}/{template}/toggle', [TemplateController::class, 'toggleActive'])->name('templates.toggle');
 
     // ─── Areas ─────────────────────────────────────────────────────
     Route::get('/branch-assignments', [BranchAssignmentController::class, 'index'])->name('branch-assignments.index');

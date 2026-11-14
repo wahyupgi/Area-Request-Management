@@ -48,7 +48,10 @@ const autoKey = (index) => {
 };
 
 const submit = () => {
-    form.put(route('admin.templates.update', props.template.id), {
+    form.put(route('admin.templates.update', {
+        type: props.template.type || 'memo',
+        template: props.template.id,
+    }), {
         onSuccess: () => success('Template berhasil diperbarui.'),
         onError: () => error('Template gagal disimpan. Periksa field yang wajib diisi.'),
     });
@@ -83,7 +86,7 @@ const submit = () => {
                             <a-input v-model:value="form.name" placeholder="Contoh: Permohonan Permintaan SDM" />
                         </a-form-item>
                         <a-form-item label="Jenis Dokumen" :validateStatus="form.errors.type ? 'error' : ''" :help="form.errors.type">
-                            <a-select v-model:value="form.type">
+                            <a-select v-model:value="form.type" disabled>
                                 <a-select-option value="memo">Memo</a-select-option>
                                 <a-select-option value="ba">Berita Acara</a-select-option>
                                 <a-select-option value="form">Form Pengajuan</a-select-option>

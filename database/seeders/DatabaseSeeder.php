@@ -5,6 +5,9 @@ namespace Database\Seeders;
 use App\Models\Area;
 use App\Models\DigitalSignature;
 use App\Models\MemoTemplate;
+use App\Features\BeritaAcara\BATemplateDefaults;
+use App\Features\FormPengajuan\FPTemplateDefaults;
+use App\Features\Memo\MemoTemplateDefaults;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -153,6 +156,8 @@ class DatabaseSeeder extends Seeder
             throw new RuntimeException('Buat akun ADMIN sebelum menjalankan DatabaseSeeder.');
         }
 
-        MemoTemplate::ensureRequiredDefaults();
+        MemoTemplateDefaults::ensureRequiredMemoDefaults();
+        BATemplateDefaults::ensureRequiredBaDefaults();
+        FPTemplateDefaults::ensureRequiredFormDefaults();
     }
 }

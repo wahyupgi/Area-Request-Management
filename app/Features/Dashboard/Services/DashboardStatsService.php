@@ -5,7 +5,9 @@ namespace App\Features\Dashboard\Services;
 use App\Models\Area;
 use App\Models\Branch;
 use App\Models\BeritaAcara;
+use App\Models\BATemplate;
 use App\Models\FormPengajuan;
+use App\Models\FPTemplate;
 use App\Models\Memo;
 use App\Models\MemoTemplate;
 use App\Models\User;
@@ -236,7 +238,7 @@ class DashboardStatsService
                 'pending_approvals' => (int) ($memoStats->submitted ?? 0),
                 'rejected_memos' => (int) ($memoStats->rejected ?? 0),
                 'draft_memos' => (int) ($memoStats->draft ?? 0),
-                'total_templates' => MemoTemplate::count(),
+                'total_templates' => MemoTemplate::count() + BATemplate::count() + FPTemplate::count(),
                 'total_users' => User::count(),
                 'total_areas' => Area::count(),
                 'total_branches' => Branch::count(),

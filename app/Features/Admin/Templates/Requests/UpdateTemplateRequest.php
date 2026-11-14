@@ -3,6 +3,7 @@
 namespace App\Features\Admin\Templates\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateTemplateRequest extends FormRequest
 {
@@ -15,7 +16,7 @@ class UpdateTemplateRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'type' => ['required', 'in:memo,ba,form'],
+            'type' => ['required', Rule::in([$this->route('type')])],
             'category' => ['nullable', 'string', 'max:100'],
             'document_defaults' => ['nullable', 'array'],
             'document_defaults.*' => ['nullable', 'string', 'max:255'],

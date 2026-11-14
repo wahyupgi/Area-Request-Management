@@ -2,6 +2,7 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { PlusOutlined, DeleteOutlined, SaveOutlined, LeftOutlined } from '@ant-design/icons-vue';
+import { computed } from 'vue';
 import { useSweetAlert } from '@/composables/useSweetAlert';
 
 const props = defineProps({ template: { type: Object, default: null } });
@@ -27,6 +28,12 @@ const form = useForm({
     field_schema: props.template?.field_schema || [{ key: '', label: '', type: 'text', required: false }],
 });
 
+const documentTypeLabel = computed(() => ({
+    memo: 'Memo',
+    ba: 'Berita Acara',
+    form: 'Form Pengajuan',
+}[form.type] || 'Template'));
+
 const addField = () => {
     form.field_schema.push({ key: '', label: '', type: 'text', required: false });
 };
@@ -44,7 +51,10 @@ const autoKey = (index) => {
 
 const submit = () => {
     if (isEdit) {
-        form.put(route('admin.templates.update', props.template.id), {
+        form.put(route('admin.templates.update', {
+            type: props.template.type || 'memo',
+            template: props.template.id,
+        }), {
             onSuccess: () => success('Template berhasil diperbarui.'),
         });
     } else {
@@ -68,7 +78,7 @@ const submit = () => {
                 >
                     <LeftOutlined class="text-base" />
                 </Link>
-                <h1 class="text-xl font-bold text-slate-900 dark:text-white">{{ isEdit ? 'Edit Memo' : 'Buat Memo' }}</h1>
+                <h1 class="text-xl font-bold text-slate-900 dark:text-white">{{ isEdit ? 'Edit' : 'Buat' }} {{ documentTypeLabel }}</h1>
             </div>
         </template>
 
@@ -99,7 +109,7 @@ const submit = () => {
                     <template #title>
                         <span class="text-white font-medium">Default Informasi Dokumen</span>
                     </template>
-                    <p class="text-slate-400 text-sm mb-4">Nilai ini otomatis diisi saat user memilih template dan dapat disesuaikan saat membuat memo.</p>
+                    <p class="text-slate-400 text-sm mb-4">Nilai ini otomatis diisi saat user memilih template dan dapat disesuaikan saat membuat dokumen.</p>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <a-form-item v-for="field in [
                             { key: 'direktorat', label: 'Direktorat' },

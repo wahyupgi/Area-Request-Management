@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\Area;
 use App\Models\Branch;
+use App\Models\BATemplate;
+use App\Models\FPTemplate;
 use App\Models\MemoTemplate;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -26,20 +28,23 @@ class MemoTemplateFilteringTest extends TestCase
             'category' => 'Umum',
             'field_schema' => [],
             'is_active' => true,
+            'created_by' => $user->id,
         ]);
-        MemoTemplate::create([
+        BATemplate::create([
             'name' => 'Template Berita Acara',
             'type' => 'ba',
             'category' => 'Umum',
             'field_schema' => [],
             'is_active' => true,
+            'created_by' => $user->id,
         ]);
-        MemoTemplate::create([
+        FPTemplate::create([
             'name' => 'Template Form Pengajuan',
             'type' => 'form',
             'category' => 'HRD',
             'field_schema' => [],
             'is_active' => true,
+            'created_by' => $user->id,
         ]);
 
         $this->actingAs($user)
@@ -55,12 +60,14 @@ class MemoTemplateFilteringTest extends TestCase
         $area = Area::create(['name' => 'Area Test']);
         $branch = Branch::create(['name' => 'Cabang Test', 'area_id' => $area->id]);
         $user = User::factory()->create(['role' => 'KC', 'branch_id' => $branch->id]);
+        $admin = User::factory()->create(['role' => 'ADMIN']);
         $template = MemoTemplate::create([
             'name' => 'Template Berita Acara',
             'type' => 'ba',
             'category' => 'Umum',
             'field_schema' => [],
             'is_active' => true,
+            'created_by' => $admin->id,
         ]);
 
         $this->actingAs($user)

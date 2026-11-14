@@ -3,9 +3,11 @@
 namespace App\Features\FormPengajuan\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Features\FormPengajuan\FPTemplateDefaults;
 use App\Models\Branch;
 use App\Models\FormPengajuan;
 use App\Models\FormPengajuanAttachment;
+use App\Models\FPTemplate;
 use App\Mail\DocumentSubmitted;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -18,7 +20,7 @@ class FormPengajuanController extends Controller
 {
     public function create()
     {
-        \App\Models\MemoTemplate::ensureRequiredFormDefaults();
+        FPTemplateDefaults::ensureRequiredFormDefaults();
 
         return Inertia::render('FormPengajuan/Create', [
             'signature' => auth()->user()->digitalSignature,
@@ -27,8 +29,7 @@ class FormPengajuanController extends Controller
                 ->with('area:id,name')
                 ->orderBy('name')
                 ->get(['branches.id', 'branches.name', 'branches.area_id']),
-            'templates' => \App\Models\MemoTemplate::where('is_active', true)
-                ->where('type', 'form')
+            'templates' => FPTemplate::where('is_active', true)
                 ->get(),
         ]);
     }
@@ -163,7 +164,7 @@ class FormPengajuanController extends Controller
         $user = auth()->user();
         abort_unless($formPengajuan->created_by === $user->id, 403);
 
-        \App\Models\MemoTemplate::ensureRequiredFormDefaults();
+        FPTemplateDefaults::ensureRequiredFormDefaults();
 
         if (!in_array($formPengajuan->status, [FormPengajuan::STATUS_DRAFT, FormPengajuan::STATUS_REJECTED])) {
             return redirect()->route('form-pengajuan.show', $formPengajuan->id)
@@ -180,8 +181,7 @@ class FormPengajuanController extends Controller
                 ->with('area:id,name')
                 ->orderBy('name')
                 ->get(['branches.id', 'branches.name', 'branches.area_id']),
-            'templates'     => \App\Models\MemoTemplate::where('is_active', true)
-                ->where('type', 'form')
+            'templates'     => FPTemplate::where('is_active', true)
                 ->get(),
         ]);
     }
