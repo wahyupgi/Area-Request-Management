@@ -18,6 +18,8 @@ class FormPengajuanController extends Controller
 {
     public function create()
     {
+        \App\Models\MemoTemplate::ensureRequiredFormDefaults();
+
         return Inertia::render('FormPengajuan/Create', [
             'signature' => auth()->user()->digitalSignature,
             'branches' => auth()->user()
@@ -160,6 +162,8 @@ class FormPengajuanController extends Controller
     {
         $user = auth()->user();
         abort_unless($formPengajuan->created_by === $user->id, 403);
+
+        \App\Models\MemoTemplate::ensureRequiredFormDefaults();
 
         if (!in_array($formPengajuan->status, [FormPengajuan::STATUS_DRAFT, FormPengajuan::STATUS_REJECTED])) {
             return redirect()->route('form-pengajuan.show', $formPengajuan->id)

@@ -19,7 +19,43 @@ class MemoTemplate extends Model
         'is_active' => 'boolean',
     ];
 
-    public static function ensureRequiredDefaults(): void
+    private static function upsertTemplateSet(array $templates, ?string $type = null): void
+    {
+        $admin = User::query()->where('role', 'ADMIN')->first();
+
+        if (!$admin) {
+            return;
+        }
+
+        foreach ($templates as $template) {
+            $template['type'] = $template['type'] ?? $type ?? 'memo';
+            $template['document_defaults'] = $template['document_defaults'] ?? [];
+            $template['document_defaults']['kepada'] = $template['document_defaults']['kepada'] ?? 'Bpk Nugroho Samudra Sujatmiko,Ko';
+            $template['document_defaults']['kepada_jabatan'] = $template['document_defaults']['kepada_jabatan'] ?? 'Senior Executive Vice President Bisnis dan Operasional';
+
+            $existing = static::query()
+                ->where('name', $template['name'])
+                ->where('type', $template['type'])
+                ->first();
+
+            if ($existing) {
+                continue;
+            }
+
+            static::query()->create(array_merge([
+                'name' => $template['name'],
+                'type' => $template['type'],
+                'category' => $template['category'],
+                'field_schema' => $template['field_schema'],
+                'is_active' => true,
+                'created_by' => $admin->id,
+            ], array_intersect_key($template, array_flip(['document_defaults', 'signature_schema']))));
+        }
+
+        Cache::forget('active_memo_templates');
+    }
+
+    public static function ensureRequiredMemoDefaults(): void
     {
         $admin = User::query()->where('role', 'ADMIN')->first();
 
@@ -191,7 +227,14 @@ class MemoTemplate extends Model
                     ['label' => 'Disetujui oleh,', 'name' => 'Bpk. Nugroho Samudra Sujatmiko, Ko', 'role' => 'Senior Executive Vice President Bisnis dan Operasional'],
                 ],
             ],
-            // ─── Berita Acara Templates ───────────────────────────────
+        ];
+
+        static::upsertTemplateSet($templates, 'memo');
+    }
+
+    public static function ensureRequiredBaDefaults(): void
+    {
+        $baTemplates = [
             [
                 'name' => 'Pengembalian Dana',
                 'type' => 'ba',
@@ -208,7 +251,7 @@ class MemoTemplate extends Model
                     'perihal' => 'Pemberitahuan Pengembalian Dana',
                     'lampiran' => '-',
                     'pengantar' => 'Sehubungan dengan adanya Transaksi disbursement T +1 dana berhasil cair maka saya selaku kepala cabang ingin menginformasikan nasabah melakukan pengembalian dana dengan data sebagai berikut :',
-                    'penutup' => $keringananClosing,
+                    'penutup' => 'Demikianlah internal memo ini dibuat agar dapat dipergunakan dengan sebagaimana mestinya. Terima kasih atas perhatian dan kerjasamanya.',
                 ],
             ],
             [
@@ -290,6 +333,8 @@ class MemoTemplate extends Model
                     'divisi' => 'Support',
                     'perihal' => 'Pergantian Rekening Ewallet',
                     'lampiran' => 'BA',
+                    'kepada' => 'Bpk. Samudra',
+                    'kepada_jabatan' => 'Senior Executive Vice President Bisnis dan Operasional',
                     'pengantar' => 'Sehubungan dengan adanya permasalahan penipuan yang merugikan tim cabang, saya selaku Kepala Cabang mengajukan perubahan nomor rekening pada aplikasi Absensi tim saya dengan data sebagai berikut:',
                     'penutup' => 'Demikianlah berita acara ini dibuat agar dapat dipergunakan sebagaimana mestinya. Terima kasih atas perhatian dan kerjasamanya.',
                 ],
@@ -303,8 +348,14 @@ class MemoTemplate extends Model
                     ['key' => 'keterangan', 'label' => 'Keterangan', 'type' => 'textarea', 'required' => false],
                 ],
             ],
+        ];
 
-            // ─── Form Pengajuan Templates ─────────────────────────────
+        static::upsertTemplateSet($baTemplates, 'ba');
+    }
+
+    public static function ensureRequiredFormDefaults(): void
+    {
+        $formTemplates = [
             [
                 'name' => 'Form Permohonan Pinjaman (FPP)',
                 'type' => 'form',
@@ -341,43 +392,14 @@ class MemoTemplate extends Model
             ],
         ];
 
-        foreach ($templates as $template) {
-            if (!isset($template['document_defaults'])) {
-                $template['document_defaults'] = [];
-            }
-            $template['document_defaults']['kepada'] = 'Bpk Nugroho Samudra Sujatmiko,Ko';
-            $template['document_defaults']['kepada_jabatan'] = 'Senior Executive Vice President Bisnis dan Operasional';
+        static::upsertTemplateSet($formTemplates, 'form');
+    }
 
-            $existing = static::query()->where('name', $template['name'])->first();
-
-            if ($existing) {
-                $updates = [
-                    'type' => $template['type'] ?? 'memo',
-                    'category' => $template['category'],
-                    'field_schema' => $template['field_schema'],
-                    'is_active' => true,
-                ];
-                foreach (['document_defaults', 'signature_schema'] as $optionalSchema) {
-                    if (array_key_exists($optionalSchema, $template)) {
-                        $updates[$optionalSchema] = $template[$optionalSchema];
-                    }
-                }
-                $existing->update($updates);
-
-                continue;
-            }
-
-            static::query()->create(array_merge([
-                'name' => $template['name'],
-                'type' => $template['type'] ?? 'memo',
-                'category' => $template['category'],
-                'field_schema' => $template['field_schema'],
-                'is_active' => true,
-                'created_by' => $admin->id,
-            ], array_intersect_key($template, array_flip(['document_defaults', 'signature_schema']))));
-        }
-
-        Cache::forget('active_memo_templates');
+    public static function ensureRequiredDefaults(): void
+    {
+        static::ensureRequiredMemoDefaults();
+        static::ensureRequiredBaDefaults();
+        static::ensureRequiredFormDefaults();
     }
 
     public static function ensureOtherMemoTemplate(): void

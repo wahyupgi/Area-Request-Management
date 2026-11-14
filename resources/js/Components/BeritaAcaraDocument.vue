@@ -19,7 +19,10 @@ const otherTemplateColumns = computed(() => {
     return Array.isArray(columns) && columns.length
         ? columns
         : [
-            { key: 'uraian', label: 'Uraian' },
+            { key: 'cabang', label: 'Cabang' },
+            { key: 'nama_karyawan', label: 'Nama Karyawan' },
+            { key: 'no_rek_sebelumnya', label: 'No rek sebelumnya' },
+            { key: 'no_rek_setelahnya', label: 'No rek setelahnya' },
             { key: 'keterangan', label: 'Keterangan' },
         ];
 });
@@ -110,10 +113,17 @@ const formatCurrency = (value) => {
     >
         <div class="flex items-start justify-between mb-2">
             <div class="flex items-center gap-3">
-                <img src="/PGI-Document-Logo.png" alt="Logo PGI" class="h-14 w-auto max-w-[8rem] object-contain" @error="handleImgError" />
+                <div class="flex items-center gap-2">
+                    <img src="/PGI-Document-Logo.png" alt="Logo PGI" class="h-12 w-auto max-w-[7rem] object-contain" @error="handleImgError" />
+                    <div class="leading-[1.05] text-[12px] text-slate-700 tracking-tight">
+                        <div class="font-bold text-[#0f2f5a]">Pusat</div>
+                        <div class="font-bold text-[#0f2f5a]">Gadai</div>
+                        <div class="text-[9px] text-slate-500">Indonesia</div>
+                    </div>
+                </div>
             </div>
-            <div :class="isTemplateOne ? 'border border-gray-300 px-3 py-1 text-xs font-normal text-gray-300 bg-white' : 'border border-black px-3 py-1 text-xs font-bold tracking-tight bg-white'">
-                {{ beritaAcara.creator?.name }}
+            <div class="min-w-[170px] border border-slate-300 px-3 py-2 text-center text-[11px] font-medium text-slate-700 bg-white">
+                {{ beritaAcara.meta?.cabang || beritaAcara.creator?.branch?.name || 'KC Abdul' }}
             </div>
         </div>
 
@@ -134,15 +144,15 @@ const formatCurrency = (value) => {
         </div>
         <div v-else class="grid grid-cols-[120px_12px_1fr] text-xs gap-y-1 mb-3">
             <div class="font-bold text-gray-900">Direktorat</div><div>:</div><div class="font-bold text-gray-900">{{ beritaAcara.meta?.direktorat || (isOtherTemplate ? '' : 'Operasional') }}</div>
-            <div class="text-gray-900">Divisi</div><div>:</div><div>{{ beritaAcara.meta?.divisi || (isOtherTemplate ? '' : '-') }}</div>
+            <div class="text-gray-900">Divisi</div><div>:</div><div>{{ beritaAcara.meta?.divisi || (isOtherTemplate ? '' : 'Support') }}</div>
             <div class="text-gray-900">Perihal</div><div>:</div><div>{{ beritaAcara.meta?.perihal || (isOtherTemplate ? '' : beritaAcara.title) }}</div>
-            <div class="text-gray-900">Lampiran</div><div>:</div><div>{{ beritaAcara.meta?.lampiran || (isOtherTemplate ? '' : '-') }}</div>
+            <div class="text-gray-900">Lampiran</div><div>:</div><div>{{ beritaAcara.meta?.lampiran || (isOtherTemplate ? '' : 'BA') }}</div>
         </div>
 
         <hr class="border-t-2 border-black my-3" />
 
-        <div class="text-xs mb-4 leading-tight">
-            <p class="m-0">{{ isAttendanceRevision ? 'Kepada Yth :' : 'Kepada yth :' }}</p>
+        <div class="text-xs mb-5 leading-tight">
+            <p class="m-0">Kepada Yth :</p>
             <p class="m-0">{{ beritaAcara.meta?.kepada_nama || (isOtherTemplate ? '' : '_________________') }}</p>
             <p class="m-0 font-medium">{{ beritaAcara.meta?.kepada_jabatan || '' }}</p>
             <p class="m-0 font-medium">Di tempat,</p>
@@ -196,19 +206,42 @@ const formatCurrency = (value) => {
             </tbody>
         </table>
 
+        <table v-else-if="templateRows.length && templateRows.some(row => Object.values(row).some(v => v))" style="width:100%;table-layout:fixed;border-collapse:collapse;margin:0.75rem 0 1rem;font-family:Tahoma,sans-serif;font-size:11px;">
+            <thead>
+                <tr>
+                    <th style="width:8%;border:1px solid #000;background:#1f497d;color:#fff!important;padding:6px;text-align:center;-webkit-print-color-adjust:exact;print-color-adjust:exact;">No.</th>
+                    <th
+                        v-for="column in otherTemplateColumns"
+                        :key="column.key"
+                        style="border:1px solid #000;background:#1f497d;color:#fff!important;padding:6px;text-align:center;-webkit-print-color-adjust:exact;print-color-adjust:exact;"
+                    >{{ column.label }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr v-for="(row, index) in templateRows" :key="index">
+                    <td style="border:1px solid #000;padding:6px;text-align:center;">{{ index + 1 }}</td>
+                    <td
+                        v-for="column in otherTemplateColumns"
+                        :key="column.key"
+                        style="border:1px solid #000;padding:6px;white-space:pre-wrap;overflow-wrap:anywhere;"
+                    >{{ row[column.key] || '-' }}</td>
+                </tr>
+            </tbody>
+        </table>
+
         <table v-else-if="isAttendanceRevision" style="width:100%;table-layout:fixed;border-collapse:collapse;margin:0.75rem 0 1rem;font-family:Tahoma,sans-serif;font-size:11px;">
-                    <colgroup>
-                        <col style="width:5%;" />
-                        <col style="width:19%;" />
-                        <col style="width:14%;" />
-                        <col style="width:18%;" />
-                        <col style="width:13%;" />
-                        <col style="width:13%;" />
-                        <col style="width:18%;" />
-                    </colgroup>
-                    <thead>
-                        <tr>
-                            <th v-for="heading in ['No', 'Nama', 'NIK', 'Tanggal', 'Absensi IN', 'Absensi Out', 'Ket']" :key="heading" style="border:1px solid #000;background:#1f497d;color:#fff!important;padding:4px;text-align:center;-webkit-print-color-adjust:exact;print-color-adjust:exact;">{{ heading }}</th>
+            <colgroup>
+                <col style="width:5%;" />
+                <col style="width:19%;" />
+                <col style="width:14%;" />
+                <col style="width:18%;" />
+                <col style="width:13%;" />
+                <col style="width:13%;" />
+                <col style="width:18%;" />
+            </colgroup>
+            <thead>
+                <tr>
+                    <th v-for="heading in ['No', 'Nama', 'NIK', 'Tanggal', 'Absensi IN', 'Absensi Out', 'Ket']" :key="heading" style="border:1px solid #000;background:#1f497d;color:#fff!important;padding:4px;text-align:center;-webkit-print-color-adjust:exact;print-color-adjust:exact;">{{ heading }}</th>
                 </tr>
             </thead>
             <tbody>
@@ -252,11 +285,11 @@ const formatCurrency = (value) => {
             </template>
         </div>
 
-        <div v-if="beritaAcara.keterangan_tambahan && !isSeizedGoods" class="text-xs mb-3 leading-normal text-justify">
+        <div v-if="beritaAcara.keterangan_tambahan && !isSeizedGoods" class="text-xs mb-5 leading-normal text-justify">
             <p class="whitespace-pre-line">{{ beritaAcara.keterangan_tambahan }}</p>
         </div>
 
-        <div class="mt-2 text-xs leading-[1.5] text-black mb-10" style="font-family: Tahoma, sans-serif;">
+        <div class="mt-2 text-xs leading-[1.5] text-black mb-8" style="font-family: Tahoma, sans-serif;">
             <p class="m-0">{{ beritaAcara.penutup }}</p>
         </div>
 
