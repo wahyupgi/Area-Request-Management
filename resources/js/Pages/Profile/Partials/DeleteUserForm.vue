@@ -28,42 +28,6 @@ const closeModal = () => {
 };
 </script>
 
-<template>
-    <section class="profile-delete-section">
-        <header class="profile-form-header">
-            <h2>Hapus Akun</h2>
-            <p>Penghapusan akun akan menghapus seluruh data secara permanen dan tidak dapat dibatalkan.</p>
-        </header>
-
-        <a-button danger @click="confirmUserDeletion">Hapus Akun</a-button>
-
-        <a-modal
-            v-model:open="confirmingUserDeletion"
-            wrap-class-name="profile-delete-modal"
-            title="Konfirmasi Hapus Akun"
-            ok-text="Hapus Akun"
-            cancel-text="Batal"
-            ok-type="danger"
-            :confirm-loading="form.processing"
-            @ok="deleteUser"
-            @cancel="closeModal"
-        >
-            <p>Masukkan password untuk menghapus akun secara permanen.</p>
-            <a-form-item
-                label="Password"
-                :validate-status="form.errors.password ? 'error' : ''"
-                :help="form.errors.password"
-            >
-                <a-input-password
-                    id="profile-delete-password"
-                    v-model:value="form.password"
-                    autocomplete="current-password"
-                    @press-enter="deleteUser"
-                />
-            </a-form-item>
-        </a-modal>
-    </section>
-</template>
 
 <style>
 .profile-delete-section {

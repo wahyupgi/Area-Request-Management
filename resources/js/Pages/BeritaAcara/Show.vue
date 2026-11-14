@@ -1,6 +1,7 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import BeritaAcaraDocument from '@/Components/BeritaAcaraDocument.vue';
+import DocumentPreview from '@/Components/DocumentPreview.vue';
 import MemoAttachments from '@/Components/MemoAttachments.vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
@@ -229,11 +230,9 @@ const printAttachments = computed(() => [
                                 Belum ada berkas dokumen yang diunggah.
                             </div>
                         </div>
-                        <div v-else class="document-preview-paper shadow-md print:shadow-none bg-white">
-                            <div id="printable-ba">
-                                <BeritaAcaraDocument :berita-acara="beritaAcara" />
-                            </div>
-                        </div>
+                        <DocumentPreview v-else>
+                            <BeritaAcaraDocument :berita-acara="beritaAcara" />
+                        </DocumentPreview>
                     </div>
                 </a-col>
 

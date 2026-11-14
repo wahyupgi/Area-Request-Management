@@ -435,14 +435,14 @@
     }
 
     /* Document previews: smaller paper margins; the paper scrolls inside its own frame */
-    .memo-document,
-    #printable-ba:not(.fitmk-page) {
+    .memo-document:not(.fixed-document-preview *),
+    #printable-ba:not(.fitmk-page):not(.ba-document-page):not(.fixed-document-preview *) {
         padding: 20px 16px !important;
     }
 
-    .memo-document,
-    #printable-ba,
-    .request-form-document {
+    .memo-document:not(.fixed-document-preview *),
+    #printable-ba:not(.fixed-document-preview *),
+    .request-form-document:not(.fixed-document-preview *) {
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
         scrollbar-width: none !important;
@@ -457,26 +457,26 @@
         height: 0 !important;
     }
 
-    .memo-document > *,
-    #printable-ba > * {
+    .memo-document:not(.fixed-document-preview *) > *,
+    #printable-ba:not(.fixed-document-preview *) > * {
         min-width: 520px;
     }
 
-    .request-form-document > * {
+    .request-form-document:not(.fixed-document-preview *) > * {
         min-width: 500px;
     }
 
-    .request-form-document {
+    .request-form-document:not(.fixed-document-preview *) {
         padding: 12px 8px !important;
         min-height: 0 !important;
     }
 
-    .request-title {
+    .request-title:not(.fixed-document-preview *) {
         padding: 10px 0 8px !important;
         font-size: 15px !important;
     }
 
-    .fitmk-form {
+    .fitmk-form:not(.fixed-document-preview *) {
         margin-top: 8px !important;
     }
 

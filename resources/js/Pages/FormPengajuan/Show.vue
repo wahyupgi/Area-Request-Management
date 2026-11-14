@@ -1,6 +1,7 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import FormPengajuanDocument from '@/Components/FormPengajuanDocument.vue';
+import DocumentPreview from '@/Components/DocumentPreview.vue';
 import MemoAttachments from '@/Components/MemoAttachments.vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { escapeHtml } from '@/utils/sanitize';
@@ -144,11 +145,11 @@ const attachments = [
                 <!-- Kiri: Preview Dokumen -->
                 <a-col :xs="24" :lg="16" class="flex flex-col items-center justify-start print:block print:w-full print:m-0 print:p-0">
                     <div class="document-preview-scroll print:overflow-visible w-full flex flex-col items-center">
-                        <div class="document-preview-paper shadow-md print:shadow-none bg-white">
+                        <DocumentPreview>
                             <div id="printable-fp">
                                 <FormPengajuanDocument :berita-acara="document" />
                             </div>
-                        </div>
+                        </DocumentPreview>
                     </div>
                 </a-col>
 

@@ -95,6 +95,7 @@ const remove = async () => {
                     :multiple="false"
                     :before-upload="beforeUpload"
                     :show-upload-list="false"
+                    accept="image/png,image/jpeg,.png,.jpg,.jpeg"
                     class="profile-signature-dragger"
                 >
                     <p class="ant-upload-drag-icon"><UploadOutlined /></p>

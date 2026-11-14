@@ -362,7 +362,13 @@ const handleLogout = () => {
             :collapsedWidth="80"
         >
             <div class="flex items-center gap-3 px-5 py-4 border-b border-blue-500/80">
-                <img src="/PGI-Primary Logo Flat.png" alt="Logo PGI" class="w-10 h-10 rounded-lg object-contain border border-blue-700 p-0.5 shadow-sm flex-shrink-0" />
+                <div class="relative w-10 h-10 rounded-lg border border-blue-700 p-0.5 shadow-sm flex-shrink-0 overflow-hidden">
+                    <img
+                        src="/PGI-Secondary-White.png"
+                        alt="Logo PGI"
+                        class="absolute top-0 left-1/2 h-[70px] w-auto max-w-none -translate-x-1/2"
+                    />
+                </div>
                 <div class="sidebar-brand-details flex flex-col min-w-0 text-white" :class="{ 'is-hidden': effectiveCollapsed }">
                     <span class="sidebar-brand-title text-xs font-bold text-white tracking-wider uppercase leading-tight">PUSAT GADAI INDONESIA</span>
                     <div class="flex items-center gap-1.5 mt-1 text-[10px] text-blue-100">
@@ -966,4 +972,3 @@ html:not(.theme-light) .header-notification-dropdown .notification-mark-read {
     color: #93c5fd !important;
 }
 </style>
-

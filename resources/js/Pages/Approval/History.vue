@@ -1,6 +1,7 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import MemoDocument from '@/Components/MemoDocument.vue';
+import DocumentPreview from '@/Components/DocumentPreview.vue';
 import MemoAttachments from '@/Components/MemoAttachments.vue';
 import { Head } from '@inertiajs/vue3';
 import { escapeHtml } from '@/utils/sanitize';
@@ -142,11 +143,27 @@ const printMemo = () => {
         <a-row :gutter="[24, 24]" class="max-w-7xl mx-auto">
             <!-- Left Column: Memo Document -->
             <a-col :xs="24" :lg="16" class="flex justify-center">
-                <div class="document-preview-scroll w-full flex flex-col items-center">
-                    <div class="document-preview-paper shadow-md bg-white">
-                        <MemoDocument :memo="memo" :show-am-signature="memo.status === 'approved'" />
+                <a-card :title="memo.title || 'Internal Memo'" :bordered="false" class="w-full rounded-lg shadow-sm">
+                    <template #extra>
+                        <div class="flex items-center gap-1.5">
+                            <a-tooltip title="Cetak Dokumen">
+                                <a-button size="small" @click="printMemo" class="flex items-center justify-center">
+                                    <template #icon><printer-outlined /></template>
+                                </a-button>
+                            </a-tooltip>
+                            <a-tooltip title="Unduh PDF">
+                                <a-button type="primary" size="small" @click="printMemo" class="flex items-center justify-center">
+                                    <template #icon><download-outlined /></template>
+                                </a-button>
+                            </a-tooltip>
+                        </div>
+                    </template>
+                    <div class="document-preview-scroll w-full flex flex-col items-center">
+                        <DocumentPreview>
+                            <MemoDocument :memo="memo" :show-am-signature="memo.status === 'approved'" />
+                        </DocumentPreview>
                     </div>
-                </div>
+                </a-card>
             </a-col>
 
             <!-- Right Column: Approval History -->

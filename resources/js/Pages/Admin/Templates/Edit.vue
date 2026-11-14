@@ -1,7 +1,8 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { PlusOutlined, DeleteOutlined, SaveOutlined } from '@ant-design/icons-vue';
+import { computed } from 'vue';
+import { PlusOutlined, DeleteOutlined, SaveOutlined, LeftOutlined } from '@ant-design/icons-vue';
 import { useSweetAlert } from '@/composables/useSweetAlert';
 
 const props = defineProps({ template: Object });
@@ -24,6 +25,12 @@ const form = useForm({
     },
     field_schema: props.template.field_schema || [],
 });
+
+const documentTypeLabel = computed(() => ({
+    memo: 'Memo',
+    ba: 'Berita Acara',
+    form: 'Form Pengajuan',
+}[form.type] || 'Template'));
 
 const addField = () => {
     form.field_schema.push({ key: '', label: '', type: 'text', required: false });
@@ -49,15 +56,19 @@ const submit = () => {
 </script>
 
 <template>
-    <Head title="Edit Template" />
+    <Head :title="`Edit ${documentTypeLabel}`" />
     <AuthenticatedLayout>
         <template #header>
-            <div class="flex items-center gap-3">
-                <Link :href="route('admin.templates.index')" class="inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white">
-                    <span>Template Memo</span>
+            <div class="flex items-center gap-2.5">
+                <Link
+                    :href="route('admin.templates.index', { tab: props.template.type || 'memo' })"
+                    aria-label="Kembali ke daftar template"
+                    title="Kembali ke daftar template"
+                    class="text-gray-400 hover:text-gray-800 dark:hover:text-white transition-colors p-1 -ml-1 flex items-center"
+                >
+                    <LeftOutlined class="text-base" />
                 </Link>
-                <span class="text-slate-400 dark:text-slate-500">/</span>
-                <h1 class="text-xl font-bold text-slate-900 dark:text-white">Edit Memo</h1>
+                <h1 class="text-xl font-bold text-slate-900 dark:text-white">Edit {{ documentTypeLabel }}</h1>
             </div>
         </template>
 

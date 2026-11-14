@@ -11,6 +11,7 @@ const isTemplateOne = computed(() => ['template_1', 'pengembalian_dana', 'Pengem
 const isCostRequest = computed(() => template.value === 'permohonan_biaya_kost');
 const isAttendanceRevision = computed(() => ['revisi_absensi', 'Permintaan Revisi Absensi'].includes(template.value));
 const isSeizedGoods = computed(() => ['penghapusan_barang_sitaan', 'Penghapusan Barang Sitaan'].includes(template.value));
+const isEwalletReplacement = computed(() => template.value === 'Pergantian Rekening Ewallet');
 const isOtherTemplate = computed(() => ['lainnya', 'Berita Acara Lainnya'].includes(template.value));
 const templateRows = computed(() => props.beritaAcara.meta?.data?.rows || []);
 const otherTemplateColumns = computed(() => {
@@ -104,10 +105,10 @@ const formatCurrency = (value) => {
 <template>
     <div
         id="printable-ba"
-        class="bg-white text-black pt-[3cm] pl-[2.54cm] pr-[2cm] pb-[2cm] print:p-0 rounded-xl print:rounded-none shadow-xl print:shadow-none w-full print:max-w-[210mm] print:min-h-0 text-xs leading-normal border border-slate-200 print:border-none"
+        class="ba-document-page bg-white text-black pt-[3cm] pl-[2.54cm] pr-[2cm] pb-[2cm] rounded-xl print:rounded-none shadow-xl print:shadow-none w-full max-w-[210mm] min-h-[297mm] mx-auto print:max-w-[210mm] print:min-h-0 text-xs leading-normal border border-slate-200 print:border-none"
         style="font-family: Tahoma, sans-serif;"
     >
-        <div class="flex items-start justify-between mb-3">
+        <div class="flex items-start justify-between mb-2">
             <div class="flex items-center gap-3">
                 <img src="/PGI-Document-Logo.png" alt="Logo PGI" class="h-14 w-auto max-w-[8rem] object-contain" @error="handleImgError" />
             </div>
@@ -116,12 +117,12 @@ const formatCurrency = (value) => {
             </div>
         </div>
 
-        <div class="ba-document-header text-center mb-5">
+        <div class="ba-document-header text-center mb-3">
             <h1 class="text-[21px] font-extrabold uppercase underline tracking-widest mb-0.5">BERITA ACARA</h1>
             <p class="text-[11px] tracking-wider text-gray-800">{{ beritaAcara.code }}</p>
         </div>
 
-        <div class="text-right mb-4 text-xs text-gray-900">
+        <div class="text-right mb-2 text-xs text-gray-900">
             {{ formatDate(beritaAcara.created_at) }}
         </div>
 
@@ -180,6 +181,21 @@ const formatCurrency = (value) => {
             </div>
         </template>
 
+        <table v-else-if="isEwalletReplacement" style="width:100%;table-layout:fixed;border-collapse:collapse;margin:0.75rem 0 1rem;font-family:Tahoma,sans-serif;font-size:11px;">
+            <thead>
+                <tr>
+                    <th style="width:35%;border:1px solid #000;background:#dbe5f1;padding:4px;text-align:left;">Data</th>
+                    <th style="border:1px solid #000;background:#dbe5f1;padding:4px;text-align:left;">Keterangan</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr v-for="(item, index) in beritaAcara.rincian_data || []" :key="index">
+                    <td style="border:1px solid #000;padding:4px;vertical-align:top;">{{ item.label }}</td>
+                    <td style="border:1px solid #000;padding:4px;white-space:pre-wrap;overflow-wrap:anywhere;vertical-align:top;">{{ item.value || '-' }}</td>
+                </tr>
+            </tbody>
+        </table>
+
         <table v-else-if="isAttendanceRevision" style="width:100%;table-layout:fixed;border-collapse:collapse;margin:0.75rem 0 1rem;font-family:Tahoma,sans-serif;font-size:11px;">
                     <colgroup>
                         <col style="width:5%;" />
@@ -228,7 +244,7 @@ const formatCurrency = (value) => {
             <p class="m-0 whitespace-pre-line">{{ beritaAcara.meta?.data?.kronologi }}</p>
         </div>
 
-        <div v-else-if="!isAttendanceRevision && !isOtherTemplate" :class="isTemplateOne ? 'grid grid-cols-[75px_12px_1fr] text-xs gap-y-0.5 mb-4' : 'grid grid-cols-[200px_20px_1fr] text-xs gap-y-0.5 mb-4'">
+        <div v-else-if="!isAttendanceRevision && !isOtherTemplate && !isEwalletReplacement" :class="isTemplateOne ? 'grid grid-cols-[75px_12px_1fr] text-xs gap-y-0.5 mb-4' : 'grid grid-cols-[200px_20px_1fr] text-xs gap-y-0.5 mb-4'">
             <template v-for="(item, idx) in beritaAcara.rincian_data" :key="idx">
                 <div>{{ item.label }}</div>
                 <div class="text-center">:</div>
@@ -274,7 +290,7 @@ const formatCurrency = (value) => {
             </tbody>
         </table>
 
-        <div class="flex justify-end mt-4 pt-2 mb-1">
+        <div class="flex justify-end mt-2 mb-1">
             <div
                 v-for="index in footerBoxCount"
                 :key="'footer-box-' + index"
@@ -354,11 +370,14 @@ const formatCurrency = (value) => {
         inset: 0 auto auto 0 !important;
         width: 210mm !important;
         min-height: 297mm !important;
-        padding: 30mm 20mm 20mm 25.4mm !important;
         margin: 0 !important;
         border: 0 !important;
         border-radius: 0 !important;
         box-shadow: none !important;
+    }
+
+    :global(html body #printable-ba:not(.fitmk-page)) {
+        padding: 30mm 20mm 20mm 25.4mm !important;
     }
 }
 </style>

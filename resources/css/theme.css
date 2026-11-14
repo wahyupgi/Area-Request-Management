@@ -172,6 +172,11 @@ html.theme-light .divide-white\/5> :not([hidden])~ :not([hidden]) {
     border-color: rgba(15, 23, 42, 0.08) !important;
 }
 
+/* Soften utility white text throughout the app in dark mode. */
+html:not(.theme-light) .text-white {
+    color: #cbd5e1 !important;
+}
+
 /* Base text color mappings in Light Mode */
 html.theme-light .text-white {
     color: #0f172a;

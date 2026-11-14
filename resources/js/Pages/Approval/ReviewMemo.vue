@@ -1,6 +1,7 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import MemoDocument from '@/Components/MemoDocument.vue';
+import DocumentPreview from '@/Components/DocumentPreview.vue';
 import MemoAttachments from '@/Components/MemoAttachments.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { escapeHtml } from '@/utils/sanitize';
@@ -320,9 +321,9 @@ const formatDate = (dateString) => {
                         <!-- Template normal: tampilkan format dokumen memo -->
                         <template v-else>
                             <div class="document-preview-scroll print:overflow-visible w-full flex flex-col items-center">
-                                <div class="document-preview-paper shadow-md print:shadow-none bg-white">
+                                <DocumentPreview>
                                     <MemoDocument :memo="memo" :show-am-signature="memo.status === 'approved'" />
-                                </div>
+                                </DocumentPreview>
                             </div>
                         </template>
                     </a-card>

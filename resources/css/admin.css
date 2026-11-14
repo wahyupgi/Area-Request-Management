@@ -2,6 +2,92 @@
    Admin — Action Buttons & Master Data Tables
    ========================================================================== */
 
+.admin-template-page .custom-dark-tabs .ant-tabs-tab .ant-tabs-tab-btn {
+    font-weight: 600 !important;
+    transition: color 0.15s ease;
+}
+
+html:not(.theme-light) .admin-template-page .custom-dark-tabs .ant-tabs-tab .ant-tabs-tab-btn {
+    color: #aebdce !important;
+}
+
+html:not(.theme-light) .admin-template-page .custom-dark-tabs .ant-tabs-tab-active .ant-tabs-tab-btn {
+    color: #8db9ed !important;
+}
+
+html:not(.theme-light) .admin-template-page .custom-dark-tabs .ant-tabs-tab:hover .ant-tabs-tab-btn {
+    color: #b2cbea !important;
+}
+
+html:not(.theme-light) .admin-template-page .ant-btn-primary {
+    color: #e2e8f0 !important;
+}
+
+html:not(.theme-light) .admin-template-page .ant-tag-blue {
+    color: #93bce8 !important;
+}
+
+html:not(.theme-light) .admin-template-page .ant-tag-success {
+    color: #86c99a !important;
+}
+
+html:not(.theme-light) .admin-template-page .ant-tag-error {
+    color: #e99aa5 !important;
+}
+
+html:not(.theme-light) .admin-template-page .admin-action-edit:hover {
+    color: #dbeafe !important;
+}
+
+html:not(.theme-light) .admin-template-page .admin-action-delete:hover {
+    color: #fecdd3 !important;
+}
+
+html:not(.theme-light) .admin-template-page .admin-action-success:hover {
+    color: #bbf7d0 !important;
+}
+
+html:not(.theme-light) .admin-template-page .ant-list-pagination .ant-pagination-item,
+html:not(.theme-light) .admin-template-page .ant-list-pagination .ant-pagination-prev .ant-pagination-item-link,
+html:not(.theme-light) .admin-template-page .ant-list-pagination .ant-pagination-next .ant-pagination-item-link,
+html:not(.theme-light) .admin-template-page .ant-list-pagination .ant-pagination-jump-prev .ant-pagination-item-container,
+html:not(.theme-light) .admin-template-page .ant-list-pagination .ant-pagination-jump-next .ant-pagination-item-container {
+    border-color: #475569 !important;
+    background: #1e293b !important;
+    color: #cbd5e1 !important;
+}
+
+html:not(.theme-light) .admin-template-page .ant-list-pagination .ant-pagination-item a,
+html:not(.theme-light) .admin-template-page .ant-list-pagination .ant-pagination-item-link {
+    color: #cbd5e1 !important;
+}
+
+html:not(.theme-light) .admin-template-page .ant-list-pagination .ant-pagination-item:not(.ant-pagination-item-active):hover,
+html:not(.theme-light) .admin-template-page .ant-list-pagination .ant-pagination-prev:not(.ant-pagination-disabled) .ant-pagination-item-link:hover,
+html:not(.theme-light) .admin-template-page .ant-list-pagination .ant-pagination-next:not(.ant-pagination-disabled) .ant-pagination-item-link:hover,
+html:not(.theme-light) .admin-template-page .ant-list-pagination .ant-pagination-jump-prev:hover .ant-pagination-item-container,
+html:not(.theme-light) .admin-template-page .ant-list-pagination .ant-pagination-jump-next:hover .ant-pagination-item-container {
+    border-color: #64748b !important;
+    background: #334155 !important;
+    color: #e2e8f0 !important;
+}
+
+html:not(.theme-light) .admin-template-page .ant-list-pagination .ant-pagination-item-active,
+html:not(.theme-light) .admin-template-page .ant-list-pagination .ant-pagination-item-active:hover {
+    border-color: #1f69a8 !important;
+    background: #1f69a8 !important;
+}
+
+html:not(.theme-light) .admin-template-page .ant-list-pagination .ant-pagination-item-active a {
+    color: #dbeafe !important;
+}
+
+html:not(.theme-light) .admin-template-page .ant-list-pagination .ant-pagination-disabled .ant-pagination-item-link {
+    border-color: #334155 !important;
+    background: #172033 !important;
+    color: #64748b !important;
+}
+
 .admin-action-button {
     min-width: 34px !important;
     height: 34px !important;

@@ -275,6 +275,26 @@ class MemoTemplate extends Model
                 ],
             ],
             [
+                'name' => 'Pergantian Rekening Ewallet',
+                'type' => 'ba',
+                'category' => 'Operasional',
+                'field_schema' => [
+                    ['key' => 'cabang', 'label' => 'Cabang', 'type' => 'text', 'required' => true],
+                    ['key' => 'nama_karyawan', 'label' => 'Nama Karyawan', 'type' => 'text', 'required' => true],
+                    ['key' => 'rekening_sebelumnya', 'label' => 'No. Rekening Sebelumnya', 'type' => 'text', 'required' => true],
+                    ['key' => 'rekening_setelahnya', 'label' => 'No. Rekening Setelahnya', 'type' => 'text', 'required' => true],
+                    ['key' => 'keterangan', 'label' => 'Keterangan', 'type' => 'textarea', 'required' => true],
+                ],
+                'document_defaults' => [
+                    'direktorat' => 'Operasional',
+                    'divisi' => 'Support',
+                    'perihal' => 'Pergantian Rekening Ewallet',
+                    'lampiran' => 'BA',
+                    'pengantar' => 'Sehubungan dengan adanya permasalahan penipuan yang merugikan tim cabang, saya selaku Kepala Cabang mengajukan perubahan nomor rekening pada aplikasi Absensi tim saya dengan data sebagai berikut:',
+                    'penutup' => 'Demikianlah berita acara ini dibuat agar dapat dipergunakan sebagaimana mestinya. Terima kasih atas perhatian dan kerjasamanya.',
+                ],
+            ],
+            [
                 'name' => 'Berita Acara Lainnya',
                 'type' => 'ba',
                 'category' => 'Umum',

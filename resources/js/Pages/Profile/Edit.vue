@@ -44,7 +44,11 @@ defineProps({
                 <UpdatePasswordForm />
             </a-card>
 
-            <a-card :bordered="false" class="profile-page-card">
+            <a-card
+                v-if="page.props.auth.user.role === 'ADMIN'"
+                :bordered="false"
+                class="profile-page-card"
+            >
                 <DeleteUserForm />
             </a-card>
             </a-space>

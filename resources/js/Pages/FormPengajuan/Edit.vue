@@ -275,6 +275,7 @@ const deleteAttachment = async (attachment) => {
             cancelText="Batal"
             @ok="confirmSubmit"
             centered
+            wrapClassName="memo-signature-modal"
         >
             <p class="text-sm text-gray-500 mb-4">Tanda tangan digital wajib diisi sebelum Form Pengajuan dikirim ke Area Manager.</p>
             <div v-if="signature && !signatureFile" class="flex items-center gap-4 mb-4 p-3 rounded-xl border border-gray-200 bg-gray-50">

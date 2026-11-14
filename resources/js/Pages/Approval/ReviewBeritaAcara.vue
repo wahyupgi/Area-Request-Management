@@ -1,6 +1,7 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import BeritaAcaraDocument from '@/Components/BeritaAcaraDocument.vue';
+import DocumentPreview from '@/Components/DocumentPreview.vue';
 import MemoAttachments from '@/Components/MemoAttachments.vue';
 import { Head, Link, useForm, router } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
@@ -341,11 +342,9 @@ const formatDate = (dateString) => {
                                     Belum ada berkas dokumen yang diunggah.
                                 </div>
                             </div>
-                            <div v-else class="document-preview-paper shadow-md bg-white">
-                                <div id="printable-ba">
-                                    <BeritaAcaraDocument :berita-acara="beritaAcara" />
-                                </div>
-                            </div>
+                            <DocumentPreview v-else>
+                                <BeritaAcaraDocument :berita-acara="beritaAcara" />
+                            </DocumentPreview>
                         </div>
                     </a-card>
                     <MemoAttachments v-if="!isOtherTemplate" :attachments="printAttachments" :subject="beritaAcara.meta?.perihal || beritaAcara.title" />

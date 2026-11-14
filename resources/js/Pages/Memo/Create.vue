@@ -638,6 +638,7 @@ const confirmSignature = () => {
             cancelText="Batal"
             @ok="confirmSignature"
             centered
+            wrapClassName="memo-signature-modal"
         >
             <p class="text-sm text-gray-500 mb-4">Masukkan tanda tangan terlebih dahulu sebelum Internal Memo dikirim ke Area Manager.</p>
             <a-form layout="vertical">

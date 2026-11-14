@@ -27,6 +27,7 @@ class MemoTemplateIntegrityTest extends TestCase
             'Pengajuan Inventori/Kipas',
             'FIN - Pemberitahuan Kas Keluar',
             'HRD - Permohonan Permintaan SDM',
+            'Pergantian Rekening Ewallet',
         ];
 
         foreach ($requiredTemplates as $name) {
@@ -51,6 +52,13 @@ class MemoTemplateIntegrityTest extends TestCase
                 'is_active' => true,
             ]);
         }
+
+        $ewalletTemplate = MemoTemplate::where('name', 'Pergantian Rekening Ewallet')->firstOrFail();
+        $this->assertSame('ba', $ewalletTemplate->type);
+        $this->assertSame(
+            ['cabang', 'nama_karyawan', 'rekening_sebelumnya', 'rekening_setelahnya', 'keterangan'],
+            array_column($ewalletTemplate->field_schema, 'key')
+        );
     }
 
     public function test_other_memo_template_is_listed_and_keeps_admin_changes(): void

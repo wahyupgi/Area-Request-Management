@@ -1,6 +1,7 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import FormPengajuanDocument from '@/Components/FormPengajuanDocument.vue';
+import DocumentPreview from '@/Components/DocumentPreview.vue';
 import MemoAttachments from '@/Components/MemoAttachments.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
@@ -192,9 +193,11 @@ const formatDate = (dateString) => {
                             </div>
                         </template>
                         <div class="document-preview-scroll w-full flex flex-col items-center">
-                            <div id="printable-fp">
-                                <FormPengajuanDocument :berita-acara="formDocument" />
-                            </div>
+                            <DocumentPreview>
+                                <div id="printable-fp">
+                                    <FormPengajuanDocument :berita-acara="formDocument" />
+                                </div>
+                            </DocumentPreview>
                         </div>
                     </a-card>
                     <MemoAttachments :attachments="attachments" :subject="formPengajuan.title" />

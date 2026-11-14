@@ -52,7 +52,9 @@ const formatFileSize = (bytes) => {
     return (kb / (1024 * 1024)).toFixed(1) + ' MB';
 };
 const availableTemplates = computed(() => {
-    return (props.templates || []).map(t => ({ value: t.name, label: t.name, templateData: t }));
+    return [...(props.templates || [])]
+        .sort((a, b) => Number(a.name === 'Berita Acara Lainnya') - Number(b.name === 'Berita Acara Lainnya'))
+        .map(t => ({ value: t.name, label: t.name, templateData: t }));
 });
 
 
@@ -760,6 +762,7 @@ const confirmSignature = () => {
             cancelText="Batal"
             @ok="confirmSignature"
             centered
+            wrapClassName="memo-signature-modal"
         >
             <p class="text-sm text-gray-500 mb-4">Masukkan tanda tangan terlebih dahulu sebelum Berita Acara dikirim ke Area Manager.</p>
             <a-form layout="vertical">
