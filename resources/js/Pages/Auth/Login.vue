@@ -1,6 +1,7 @@
 <script setup>
 import { Head, useForm } from '@inertiajs/vue3';
 import ThemeToggle from '@/Components/ThemeToggle.vue';
+import AnimatedPgiLogo from '@/Components/AnimatedPgiLogo.vue';
 import { useTheme } from '@/composables/useTheme';
 import { computed, ref } from 'vue';
 import { CheckCircleOutlined } from '@ant-design/icons-vue';
@@ -130,10 +131,10 @@ const submit = async () => {
         <div class="login-card relative z-10 w-full max-w-5xl rounded-3xl overflow-hidden flex shadow-2xl shadow-black/50" :class="isLightTheme ? 'is-light' : 'is-dark'">
             <div class="login-brand-panel hidden md:flex flex-col items-center justify-center w-1/2 p-12 relative overflow-hidden">
                 <div class="relative z-10 flex flex-col items-center text-center">
-                    <img
+                    <AnimatedPgiLogo
                         src="/PGI-Secondary-White.png"
                         alt="Logo Pusat Gadai Indonesia"
-                        class="w-72 max-w-full h-auto select-none transition-transform hover:scale-105 duration-300 drop-shadow-lg"
+                        class="w-72 max-w-full transition-transform hover:scale-105 duration-300 drop-shadow-lg"
                     />
                 </div>
                 <svg class="login-wave hidden md:block" viewBox="40 0 60 100" preserveAspectRatio="none" aria-hidden="true">
@@ -145,10 +146,10 @@ const submit = async () => {
 
             <div class="login-form-panel w-full md:w-1/2 p-8 md:p-14 flex flex-col justify-center">
                 <div class="md:hidden flex flex-col items-center mb-10">
-                    <img
+                    <AnimatedPgiLogo
                         :src="isLightTheme ? '/PGI-Secondary%20Logo%202%20(1).png' : '/PGI-Secondary-White.png'"
                         alt="Logo Pusat Gadai Indonesia"
-                        class="w-56 max-w-full h-auto select-none"
+                        class="w-56 max-w-full"
                     />
                 </div>
 
