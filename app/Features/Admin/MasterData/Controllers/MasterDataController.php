@@ -206,6 +206,7 @@ class MasterDataController extends Controller
             'email' => $request->email,
             'password' => $request->password,
             'role' => $request->role,
+            'jabatan' => $request->role === 'AM' ? (trim((string) $request->jabatan) ?: null) : null,
             'branch_id' => null,
             'area_id' => in_array($request->role, ['AM', 'KC'], true) ? $request->area_id : null,
         ]);
@@ -218,6 +219,9 @@ class MasterDataController extends Controller
         $validated = $request->validated();
 
         $validated['branch_id'] = null;
+        $validated['jabatan'] = $validated['role'] === 'AM'
+            ? (trim((string) ($validated['jabatan'] ?? '')) ?: null)
+            : null;
         if (!in_array($validated['role'], ['AM', 'KC'], true)) {
             $validated['area_id'] = null;
         }

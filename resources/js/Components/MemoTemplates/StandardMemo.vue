@@ -129,7 +129,9 @@ const roleLines = (role) => {
     return [value];
 };
 
-const isManagerSlot = (slot) => ['Area Manager', 'Manager'].includes(slot.role);
+const areaManagerRole = computed(() => props.memo.area_manager?.jabatan?.trim() || 'Area Manager');
+
+const isManagerSlot = (slot) => ['Area Manager', 'Manager', areaManagerRole.value].includes(String(slot.role || '').trim());
 
 const displayName = (slot) => {
     const name = slot.name || slot.user?.name || (isManagerSlot(slot) ? props.memo.area_manager?.name || '' : '');
@@ -362,7 +364,7 @@ const signatureGridStyle = computed(() => {
             </div>
             <p class="relative top-2 w-full whitespace-nowrap text-[10px] mt-1 text-black leading-none">{{ displayName(slot) }}</p>
             <p class="relative -top-1 w-full font-bold text-gray-800 leading-tight">
-                <span v-for="(line, roleIndex) in roleLines(slot.role === 'Area Manager' ? 'Manager' : slot.role)" :key="roleIndex" class="block whitespace-nowrap">{{ line }}</span>
+                <span v-for="(line, roleIndex) in roleLines(slot.role === 'Manager' ? areaManagerRole : slot.role)" :key="roleIndex" class="block whitespace-nowrap">{{ line }}</span>
             </p>
         </div>
     </div>
@@ -384,8 +386,8 @@ const signatureGridStyle = computed(() => {
                     <img v-else-if="memo.area_manager?.digital_signature?.signature_image" :src="'/storage/' + memo.area_manager.digital_signature.signature_image" alt="Tanda Tangan AM" @error="handleImgError" class="h-14 object-contain absolute bottom-0" />
                 </template>
             </div>
-            <p class="relative top-2 w-full whitespace-nowrap mt-2 text-black leading-none">{{ memo.area_manager?.name || 'Manager' }}</p>
-            <p class="relative -top-1 w-full whitespace-normal break-words [overflow-wrap:anywhere] font-bold text-gray-800 leading-tight">Manager</p>
+            <p class="relative top-2 w-full whitespace-nowrap mt-2 text-black leading-none">{{ memo.area_manager?.name || areaManagerRole }}</p>
+            <p class="relative -top-1 w-full whitespace-normal break-words [overflow-wrap:anywhere] font-bold text-gray-800 leading-tight">{{ areaManagerRole }}</p>
         </div>
     </div>
 </template>

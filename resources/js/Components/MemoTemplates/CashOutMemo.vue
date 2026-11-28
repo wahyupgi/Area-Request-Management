@@ -24,6 +24,8 @@ const formatFieldValue = (field) => {
     return String(value);
 };
 
+const areaManagerRole = computed(() => props.memo.area_manager?.jabatan?.trim() || 'Area Manager');
+
 const signatureColumns = computed(() => {
     const configured = props.signatureSlots || [];
     const schemaAdditional = props.memo.template?.signature_schema?.slice(2, 4) || [];
@@ -64,13 +66,13 @@ const signatureColumns = computed(() => {
         {
             label: 'Disetujui oleh,',
             name: props.memo.area_manager?.name || '',
-            role: 'Manager',
+            role: areaManagerRole.value,
             signature: props.memo.status === 'approved' ? props.memo.area_manager?.digital_signature?.signature_image || '' : '',
         },
         ...additionalColumns,
     ];
 
-    return columns.map((slot) => (slot.role === 'Manager'
+    return columns.map((slot, index) => (index === 1
         ? { ...slot, name: managerDisplayName(slot.name, columns.length) }
         : slot));
 });

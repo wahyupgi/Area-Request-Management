@@ -410,10 +410,32 @@ html:not(.theme-light) .dashboard-ant-card .ant-segmented {
     color: #cbd5e1 !important;
 }
 
+html:not(.theme-light) .dashboard-ant-card .ant-segmented-item {
+    color: #cbd5e1 !important;
+}
+
+html:not(.theme-light) .dashboard-ant-card .ant-segmented-item:hover:not(.ant-segmented-item-selected):not(.ant-segmented-item-disabled),
+html:not(.theme-light) .dashboard-ant-card .ant-segmented-item:focus {
+    color: #f8fafc !important;
+    background: rgba(148, 163, 184, 0.14) !important;
+}
+
+html:not(.theme-light) .dashboard-ant-card .ant-segmented-item:hover:not(.ant-segmented-item-selected):not(.ant-segmented-item-disabled)::after {
+    background-color: transparent !important;
+}
+
 html:not(.theme-light) .dashboard-ant-card .ant-segmented-item-selected {
     background: #334155 !important;
     color: #f8fafc !important;
     box-shadow: none !important;
+}
+
+html:not(.theme-light) .dashboard-ant-card .ant-segmented-item-selected:hover {
+    color: #ffffff !important;
+}
+
+html:not(.theme-light) .dashboard-ant-card .ant-segmented-thumb {
+    background: #334155 !important;
 }
 
 html:not(.theme-light) .dashboard-ant-card .ant-tag,

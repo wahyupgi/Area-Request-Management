@@ -22,6 +22,7 @@ class UpdateUserRequest extends FormRequest
             'email' => ['required', 'email', 'unique:users,email,' . $userId],
             'password' => ['nullable', 'string', 'min:8'],
             'role' => ['required', 'in:KC,AM,ADMIN'],
+            'jabatan' => ['nullable', 'string', 'max:100'],
             'branch_id' => ['nullable', 'exists:branches,id'],
             'area_id' => [
                 Rule::requiredIf(in_array($this->input('role'), ['AM', 'KC'], true)),

@@ -32,6 +32,7 @@ const filteredUsers = computed(() => {
         user.email,
         roleConfig[user.role]?.label,
         user.role,
+        user.jabatan,
         user.area?.name,
         user.area?.parent?.name,
         user.branch?.name,
@@ -50,6 +51,7 @@ const form = useForm({
     email: '',
     password: '',
     role: 'KC',
+    jabatan: '',
     area_id: null,
 });
 
@@ -78,12 +80,16 @@ const openEdit = (user) => {
     form.email = user.email;
     form.password = '';
     form.role = user.role;
+    form.jabatan = user.jabatan || '';
     form.area_id = user.area_id || null;
     form.clearErrors();
     showModal.value = true;
 };
 const changeRole = () => {
     form.area_id = null;
+    if (form.role !== 'AM') {
+        form.jabatan = '';
+    }
 };
 
 const save = () => {
@@ -209,7 +215,18 @@ const columns = [
                             <a-select-option value="ADMIN">Administrator</a-select-option>
                         </a-select>
                     </a-form-item>
-                    
+
+                    <a-form-item
+                        v-if="form.role === 'AM'"
+                        class="col-span-2"
+                        label="Jabatan (Tanda Tangan Slot 2)"
+                        extra="Kosongkan untuk menggunakan default: Area Manager"
+                        :validateStatus="form.errors.jabatan ? 'error' : ''"
+                        :help="form.errors.jabatan"
+                    >
+                        <a-input v-model:value="form.jabatan" placeholder="Contoh: Area Manager" />
+                    </a-form-item>
+
                     <a-form-item v-if="form.role === 'AM' || form.role === 'KC'" class="col-span-2" :label="form.role === 'AM' ? 'Provinsi' : 'Kota / Kabupaten'" :validateStatus="form.errors.area_id ? 'error' : ''" :help="form.errors.area_id">
                         <a-select v-model:value="form.area_id" :placeholder="form.role === 'AM' ? 'Pilih provinsi' : 'Pilih kota/kabupaten'" allowClear>
                             <a-select-option v-for="area in availableAreas" :key="area.id" :value="area.id">

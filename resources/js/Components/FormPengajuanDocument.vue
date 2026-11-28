@@ -41,6 +41,7 @@ const formatRupiahAmount = (value) => {
 };
 
 const areaManagerName = computed(() => (props.beritaAcara.areaManager?.name || props.beritaAcara.area_manager?.name || '').trim());
+const areaManagerRole = computed(() => (props.beritaAcara.areaManager?.jabatan || props.beritaAcara.area_manager?.jabatan || '').trim() || 'Area Manager');
 const areaName = computed(() => props.beritaAcara.creator?.area?.name
     || props.beritaAcara.branch?.area?.name
     || props.beritaAcara.areaManager?.area?.name
@@ -110,7 +111,7 @@ const managerSignature = computed(() => props.beritaAcara.areaManager?.digital_s
                         <div class="request-signature-label">MENGETAHUI<br />ATASAN PEMOHON</div>
                         <div class="request-signature-image"><img v-if="beritaAcara.status === 'approved' && managerSignature" :src="`/storage/${managerSignature}`" alt="Tanda tangan atasan" /></div>
                         <div class="request-signature-name">{{ areaManagerSignatureName }}</div>
-                        <div class="request-signature-role">Manager</div>
+                        <div class="request-signature-role">{{ areaManagerRole }}</div>
                         <div class="request-signature-date">Tanggal:</div>
                     </div>
                     <div class="request-signature">
@@ -175,7 +176,7 @@ const managerSignature = computed(() => props.beritaAcara.areaManager?.digital_s
                         <tr class="fitmk-signature-names">
                             <td><strong>{{ data.full_name || beritaAcara.creator?.name || '-' }}</strong><br />Kepala Cabang</td>
                             <td><strong>{{ data.substitute || data.handover || '-' }}</strong><br />{{ data.substitute_position || 'Pengganti' }}</td>
-                            <td><strong>{{ fitmkAreaManagerName || '-' }}</strong><br />Manager</td>
+                            <td><strong>{{ fitmkAreaManagerName || '-' }}</strong><br />{{ areaManagerRole }}</td>
                             <td><strong>HRD</strong></td>
                         </tr>
                         <tr class="fitmk-date-row"><td>Tanggal: {{ formatDate(beritaAcara.created_at) }}</td><td>Tanggal:</td><td>Tanggal:</td><td>Tanggal:</td></tr>

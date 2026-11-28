@@ -406,3 +406,119 @@ html.theme-light body .ant-tag.ant-tag.ant-tag.ant-tag-default {
     border-color: #64748b !important;
     color: #ffffff !important;
 }
+
+/* Unified <a-input-search> container (seamless input + search icon) */
+html .ant-input-group-wrapper.ant-input-search:not(.ant-input-search-with-button) > .ant-input-wrapper.ant-input-group {
+    display: flex !important;
+    align-items: stretch !important;
+    width: 100%;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background-color: #ffffff;
+    overflow: hidden;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+html .ant-input-group-wrapper.ant-input-search:not(.ant-input-search-with-button) > .ant-input-wrapper.ant-input-group:hover {
+    border-color: #4096ff;
+}
+
+html .ant-input-group-wrapper.ant-input-search:not(.ant-input-search-with-button) > .ant-input-wrapper.ant-input-group:focus-within {
+    border-color: #1677ff;
+    box-shadow: 0 0 0 2px rgba(22, 119, 255, 0.12);
+}
+
+html:not(.theme-light) .ant-input-group-wrapper.ant-input-search:not(.ant-input-search-with-button) > .ant-input-wrapper.ant-input-group {
+    border-color: #475569;
+    background-color: #17233a;
+}
+
+html:not(.theme-light) .ant-input-group-wrapper.ant-input-search:not(.ant-input-search-with-button) > .ant-input-wrapper.ant-input-group:hover {
+    border-color: #60a5fa;
+}
+
+html:not(.theme-light) .ant-input-group-wrapper.ant-input-search:not(.ant-input-search-with-button) > .ant-input-wrapper.ant-input-group:focus-within {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.22);
+}
+
+html .ant-input-group-wrapper.ant-input-search:not(.ant-input-search-with-button) > .ant-input-wrapper.ant-input-group > .ant-input-affix-wrapper,
+html .ant-input-group-wrapper.ant-input-search:not(.ant-input-search-with-button) > .ant-input-wrapper.ant-input-group > input.ant-input {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    width: auto !important;
+    float: none !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+}
+
+html .ant-input-group-wrapper.ant-input-search:not(.ant-input-search-with-button) > .ant-input-wrapper.ant-input-group > .ant-input-affix-wrapper {
+    padding-inline-end: 4px;
+}
+
+html .ant-input-group-wrapper.ant-input-search:not(.ant-input-search-with-button) > .ant-input-wrapper.ant-input-group > .ant-input-affix-wrapper > input.ant-input,
+html .ant-input-group-wrapper.ant-input-search:not(.ant-input-search-with-button) > .ant-input-wrapper.ant-input-group > input.ant-input:focus {
+    border: 0 !important;
+    box-shadow: none !important;
+    outline: none !important;
+    background: transparent !important;
+}
+
+html:not(.theme-light) .ant-input-group-wrapper.ant-input-search:not(.ant-input-search-with-button) > .ant-input-wrapper.ant-input-group .ant-input-clear-icon {
+    color: #94a3b8 !important;
+}
+
+html:not(.theme-light) .ant-input-group-wrapper.ant-input-search:not(.ant-input-search-with-button) > .ant-input-wrapper.ant-input-group .ant-input-clear-icon:hover {
+    color: #e2e8f0 !important;
+}
+
+html .ant-input-group-wrapper.ant-input-search:not(.ant-input-search-with-button) > .ant-input-wrapper.ant-input-group > .ant-input-group-addon:last-child {
+    display: flex !important;
+    align-items: stretch !important;
+    flex: 0 0 auto !important;
+    width: auto !important;
+    inset-inline-start: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+}
+
+html .ant-input-group-wrapper.ant-input-search:not(.ant-input-search-with-button) > .ant-input-wrapper.ant-input-group > .ant-input-group-addon:last-child .ant-input-search-button {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 34px;
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    outline: none !important;
+    color: #64748b !important;
+}
+
+html .ant-input-group-wrapper.ant-input-search:not(.ant-input-search-with-button) > .ant-input-wrapper.ant-input-group > .ant-input-group-addon:last-child .ant-input-search-button:hover,
+html .ant-input-group-wrapper.ant-input-search:not(.ant-input-search-with-button) > .ant-input-wrapper.ant-input-group > .ant-input-group-addon:last-child .ant-input-search-button:focus {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    color: #1677ff !important;
+}
+
+html:not(.theme-light) .ant-input-group-wrapper.ant-input-search:not(.ant-input-search-with-button) > .ant-input-wrapper.ant-input-group > .ant-input-group-addon:last-child .ant-input-search-button {
+    background: transparent !important;
+    border: 0 !important;
+    color: #94a3b8 !important;
+}
+
+html:not(.theme-light) .ant-input-group-wrapper.ant-input-search:not(.ant-input-search-with-button) > .ant-input-wrapper.ant-input-group > .ant-input-group-addon:last-child .ant-input-search-button:hover,
+html:not(.theme-light) .ant-input-group-wrapper.ant-input-search:not(.ant-input-search-with-button) > .ant-input-wrapper.ant-input-group > .ant-input-group-addon:last-child .ant-input-search-button:focus {
+    background: transparent !important;
+    border: 0 !important;
+    color: #f8fafc !important;
+}
+

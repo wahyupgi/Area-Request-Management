@@ -13,7 +13,9 @@ const getApprovedSignature = () => {
     return approval?.signature ?? null;
 };
 
-const isAreaManagerRole = (role) => ['Area Manager', 'Manager'].includes(String(role || '').trim());
+const areaManagerRole = computed(() => props.memo.area_manager?.jabatan?.trim() || 'Area Manager');
+
+const isAreaManagerRole = (role) => ['Area Manager', 'Manager', areaManagerRole.value].includes(String(role || '').trim());
 
 const signatures = computed(() => {
     const documentSlots = props.documentSignatures || [];
@@ -32,7 +34,7 @@ const signatures = computed(() => {
     const isApproved = props.memo.status === 'approved';
     const amSig = {
         displayName: props.memo.area_manager?.name || '',
-        displayRole: 'Manager',
+        displayRole: areaManagerRole.value,
         signature: isApproved
             ? (getApprovedSignature()?.signature_image || props.memo.area_manager?.digital_signature?.signature_image)
             : null,
@@ -47,7 +49,7 @@ const signatures = computed(() => {
 
     const finalSlots = [
         normalizeSlot(configuredKc, creatorSig),
-        { ...normalizeSlot(configuredAm, amSig), label: 'Disetujui Oleh,' },
+        { ...normalizeSlot(configuredAm, amSig), displayRole: areaManagerRole.value, label: 'Disetujui Oleh,' },
         ...additionalSlots.map((slot) => normalizeSlot(slot, {
             displayName: '',
             displayRole: '',
@@ -56,7 +58,7 @@ const signatures = computed(() => {
         })),
     ];
 
-    return finalSlots.map((slot) => (slot.displayRole === 'Manager'
+    return finalSlots.map((slot, index) => (index === 1
         ? { ...slot, displayName: managerDisplayName(slot.displayName, finalSlots.length) }
         : slot));
 });

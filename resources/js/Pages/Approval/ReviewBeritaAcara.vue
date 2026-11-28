@@ -40,7 +40,7 @@ const defaultSigners = () => {
     };
     const signers = [
         { name: creator?.name || '', role: 'Kepala Cabang' },
-        { name: manager?.name || '', role: manager?.jabatan || 'Manager' },
+        { name: manager?.name || '', role: manager?.jabatan || 'Area Manager' },
     ];
 
     if (isSeizedGoods) {

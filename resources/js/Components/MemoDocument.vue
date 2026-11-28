@@ -45,7 +45,9 @@ const introText = computed(() => props.memo.field_values?.pengantar || `Sehubung
 // Meta: editable header fields (KC/AM customizable)
 const memoMeta = computed(() => props.memo.field_values?.meta || {});
 
-const isAreaManagerRole = (role) => ['Area Manager', 'Manager'].includes(String(role || '').trim());
+const areaManagerRole = () => props.memo.area_manager?.jabatan?.trim() || 'Area Manager';
+
+const isAreaManagerRole = (role) => ['Area Manager', 'Manager', areaManagerRole()].includes(String(role || '').trim());
 
 const areaManagerName = () => props.memo.area_manager?.name?.trim() || '';
 
@@ -101,7 +103,7 @@ const configuredSignatures = computed(() => {
                 ...customAm,
                 label: 'Disetujui Oleh,',
                 name: areaManagerName() || (isPlaceholderSignerName(customAm.name) ? '' : customAm.name),
-                role: 'Manager',
+                role: areaManagerRole(),
                 location: 'document',
                 user: props.showAmSignature ? props.memo.area_manager : null,
             },
@@ -148,7 +150,7 @@ const configuredSignatures = computed(() => {
             ...templateAm,
             label: 'Disetujui Oleh,',
             name: areaManagerName() || (isPlaceholderSignerName(templateAm.name) ? '' : templateAm.name),
-            role: 'Manager',
+            role: areaManagerRole(),
             location: 'document',
             user: props.showAmSignature ? props.memo.area_manager : null,
         },
@@ -210,7 +212,7 @@ const handleImgError = (event) => {
         <div class="text-xs mb-2.5 leading-tight">
             <p class="m-0">Kepada Yth :</p>
             <p class="m-0">{{ memoMeta.kepada || (isCashOut ? cashOutValues.penerima : memo.area_manager?.name) || 'Bpk. / Ibu.' }}</p>
-            <p class="m-0 font-medium">{{ memoMeta.kepada_jabatan || (isCashOut ? cashOutValues.penerima_jabatan : 'Area Manager') || 'Area Manager' }}</p>
+            <p class="m-0 font-medium">{{ memoMeta.kepada_jabatan || (isCashOut ? cashOutValues.penerima_jabatan : areaManagerRole()) || areaManagerRole() }}</p>
             <p class="m-0 font-medium">Di tempat,</p>
         </div>
 

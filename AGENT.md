@@ -1,0 +1,3 @@
+- jangan melakukan testing tanpa persetujuan saya
+- jangan mereset d-b 
+- kalo ada perubahan di db tanya dulu sama saya

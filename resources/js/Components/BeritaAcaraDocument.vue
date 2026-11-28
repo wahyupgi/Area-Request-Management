@@ -35,7 +35,7 @@ const signatureSlots = computed(() => {
     const finalApprover = beritaAcara.meta?.penyetuju_akhir;
     const slots = [
         { name: creator?.name, role: 'Kepala Cabang', user: creator },
-        { name: manager?.name || '', role: manager?.jabatan || 'Manager', user: manager },
+        { name: manager?.name || '', role: manager?.jabatan || 'Area Manager', user: manager },
     ];
 
     if (isSeizedGoods.value) {
@@ -113,17 +113,10 @@ const formatCurrency = (value) => {
     >
         <div class="flex items-start justify-between mb-2">
             <div class="flex items-center gap-3">
-                <div class="flex items-center gap-2">
-                    <img src="/PGI-Document-Logo.png" alt="Logo PGI" class="h-12 w-auto max-w-[7rem] object-contain" @error="handleImgError" />
-                    <div class="leading-[1.05] text-[12px] text-slate-700 tracking-tight">
-                        <div class="font-bold text-[#0f2f5a]">Pusat</div>
-                        <div class="font-bold text-[#0f2f5a]">Gadai</div>
-                        <div class="text-[9px] text-slate-500">Indonesia</div>
-                    </div>
-                </div>
+                <img src="/PGI-Document-Logo.png" alt="Logo PGI" class="h-14 w-auto max-w-[8rem] object-contain" @error="handleImgError" />
             </div>
             <div class="min-w-[170px] border border-slate-300 px-3 py-2 text-center text-[11px] font-medium text-slate-700 bg-white">
-                {{ beritaAcara.meta?.cabang || beritaAcara.creator?.branch?.name || 'KC Abdul' }}
+                {{ beritaAcara.creator?.name || beritaAcara.branch?.name || beritaAcara.meta?.cabang || '-' }}
             </div>
         </div>
 

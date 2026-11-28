@@ -17,6 +17,7 @@ class User extends Authenticatable
         'email',
         'password',
         'role',
+        'jabatan',
         'branch_id',
         'area_id',
     ];
