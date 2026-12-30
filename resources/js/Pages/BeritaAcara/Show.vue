@@ -6,6 +6,7 @@ import MemoAttachments from '@/Components/MemoAttachments.vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { escapeHtml } from '@/utils/sanitize';
+import { approvalPendingUrl } from '@/composables/approvalNavigation';
 import {
     LeftOutlined,
     PrinterOutlined,
@@ -191,7 +192,7 @@ const printAttachments = computed(() => [
     <AuthenticatedLayout>
         <template #header>
             <div class="flex items-center gap-2.5">
-                <Link :href="user?.role === 'AM' ? route('approvals.pending') : user?.role === 'ADMIN' ? route('dashboard') : route('berita-acara.index')" class="text-gray-400 hover:text-gray-800 dark:hover:text-white transition-colors p-1 -ml-1 flex items-center">
+                <Link :href="user?.role === 'AM' ? approvalPendingUrl(route) : user?.role === 'ADMIN' ? route('dashboard') : route('berita-acara.index')" class="text-gray-400 hover:text-gray-800 dark:hover:text-white transition-colors p-1 -ml-1 flex items-center">
                     <left-outlined class="text-base" />
                 </Link>
                 <div>

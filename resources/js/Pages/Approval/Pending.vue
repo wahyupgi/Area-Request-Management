@@ -1,7 +1,8 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
+import { getApprovalTabFromUrl, normalizeApprovalTab, saveApprovalTab } from '@/composables/approvalNavigation';
 import { 
     InboxOutlined, 
     CheckCircleOutlined, 
@@ -55,7 +56,9 @@ const itemTypeLabel = (item) => isFormPengajuan(item)
     ? 'Form Pengajuan'
     : item._itemType === 'memo' ? 'Memo' : 'BA';
 
-const activeTab = ref(props.defaultTab || 'masuk');
+const activeTab = ref(getApprovalTabFromUrl() || normalizeApprovalTab(props.defaultTab) || 'masuk');
+saveApprovalTab(activeTab.value, { syncUrl: true });
+watch(activeTab, (tab) => saveApprovalTab(tab, { syncUrl: true }));
 const searchText = ref('');
 const selectedType = ref('all');
 const selectedStartDate = ref(null);
@@ -144,13 +147,16 @@ const formatDate = (dateStr) => {
 };
 
 const goToDetail = (record) => {
-    if (record._itemType === 'memo') {
-        router.visit(record.status === 'submitted' ? route('approvals.review', record.id) : route('approvals.history', record.id));
-    } else if (isFormPengajuan(record)) {
-        router.visit(record.status === 'submitted' ? route('approvals.form-pengajuan.review', record.id) : route('approvals.form-pengajuan.history', record.id));
-    } else {
-        router.visit(record.status === 'submitted' ? route('approvals.ba.review', record.id) : route('approvals.ba.history', record.id));
-    }
+    saveApprovalTab(activeTab.value, { syncUrl: true });
+    const targetUrl = record._itemType === 'memo'
+        ? (record.status === 'submitted' ? route('approvals.review', record.id) : route('approvals.history', record.id))
+        : isFormPengajuan(record)
+            ? (record.status === 'submitted' ? route('approvals.form-pengajuan.review', record.id) : route('approvals.form-pengajuan.history', record.id))
+            : (record.status === 'submitted' ? route('approvals.ba.review', record.id) : route('approvals.ba.history', record.id));
+
+    const url = new URL(targetUrl, window.location.origin);
+    url.searchParams.set('tab', activeTab.value);
+    router.visit(url.pathname + url.search);
 };
 
 const disableFutureEndDate = (date) => date && date.startOf('day').valueOf() > new Date().setHours(0, 0, 0, 0);

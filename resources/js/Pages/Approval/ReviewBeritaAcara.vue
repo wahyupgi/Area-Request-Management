@@ -8,6 +8,7 @@ import { computed, ref } from 'vue';
 import { useSweetAlert } from '@/composables/useSweetAlert';
 import { escapeHtml } from '@/utils/sanitize';
 import { signatureSrc } from '@/composables/signatureLayout';
+import { approvalPendingUrl } from '@/composables/approvalNavigation';
 import {
     LeftOutlined,
     EditOutlined,
@@ -298,7 +299,7 @@ const formatDate = (dateString) => {
         <template #header>
             <div class="flex items-center justify-between w-full">
                 <div class="flex items-center gap-2.5">
-                    <Link :href="route('approvals.pending', { tab: 'masuk' })" class="text-gray-400 hover:text-gray-800 dark:hover:text-white transition-colors p-1 -ml-1 flex items-center" title="Kembali ke Daftar Antrean">
+                    <Link :href="approvalPendingUrl(route)" class="text-gray-400 hover:text-gray-800 dark:hover:text-white transition-colors p-1 -ml-1 flex items-center" title="Kembali ke Daftar Antrean">
                         <left-outlined class="text-base" />
                     </Link>
                     <div>
@@ -362,13 +363,13 @@ const formatDate = (dateString) => {
 
                         <div v-if="beritaAcara.status === 'approved'" class="space-y-4">
                             <a-alert type="success" show-icon message="Berita Acara ini telah resmi disetujui dan tanda tangan digital telah dibubuhkan pada dokumen." />
-                            <Link :href="route('approvals.pending', { tab: 'masuk' })">
+                            <Link :href="approvalPendingUrl(route)">
                                 <a-button block>&larr; Kembali ke Daftar Antrean</a-button>
                             </Link>
                         </div>
                         <div v-else-if="beritaAcara.status === 'rejected'" class="space-y-4">
                             <a-alert type="error" show-icon message="Berita Acara ini telah ditolak untuk revisi cabang." />
-                            <Link :href="route('approvals.pending', { tab: 'masuk' })">
+                            <Link :href="approvalPendingUrl(route)">
                                 <a-button block>&larr; Kembali ke Daftar Antrean</a-button>
                             </Link>
                         </div>
@@ -384,7 +385,7 @@ const formatDate = (dateString) => {
                             <a-button danger block size="large" @click="showRejectModal = true">
                                 Tolak / Minta Revisi Cabang
                             </a-button>
-                            <Link :href="route('approvals.pending', { tab: 'masuk' })" class="block text-center mt-2 text-sm text-gray-400 hover:text-gray-600">
+                            <Link :href="approvalPendingUrl(route)" class="block text-center mt-2 text-sm text-gray-400 hover:text-gray-600">
                                 &larr; Kembali ke Daftar Antrean
                             </Link>
                         </div>

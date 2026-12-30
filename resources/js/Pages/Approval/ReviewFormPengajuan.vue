@@ -7,6 +7,7 @@ import { Head, Link, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import { useSweetAlert } from '@/composables/useSweetAlert';
 import { escapeHtml } from '@/utils/sanitize';
+import { approvalPendingUrl } from '@/composables/approvalNavigation';
 import { signatureSrc } from '@/composables/signatureLayout';
 import {
     LeftOutlined,
@@ -161,7 +162,7 @@ const formatDate = (dateString) => {
         <template #header>
             <div class="flex items-center justify-between w-full">
                 <div class="flex items-center gap-2.5">
-                    <Link :href="route('approvals.pending', { tab: 'masuk' })" class="text-gray-400 hover:text-gray-800 dark:hover:text-white transition-colors p-1 -ml-1 flex items-center" title="Kembali ke Daftar Antrean">
+                    <Link :href="approvalPendingUrl(route)" class="text-gray-400 hover:text-gray-800 dark:hover:text-white transition-colors p-1 -ml-1 flex items-center" title="Kembali ke Daftar Antrean">
                         <left-outlined class="text-base" />
                     </Link>
                     <div>
@@ -214,14 +215,14 @@ const formatDate = (dateString) => {
 
                         <div v-if="formPengajuan.status === 'approved'" class="space-y-4">
                             <a-alert type="success" show-icon message="Form Pengajuan ini telah disetujui dan tanda tangan digital telah dibubuhkan pada dokumen." />
-                            <Link :href="route('approvals.pending', { tab: 'masuk' })">
+                            <Link :href="approvalPendingUrl(route)">
                                 <a-button block>&larr; Kembali ke Daftar Antrean</a-button>
                             </Link>
                         </div>
                         <div v-else-if="formPengajuan.status === 'rejected'" class="space-y-4">
                             <a-alert type="error" show-icon message="Form Pengajuan ini telah ditolak untuk revisi cabang." />
                             <p v-if="formPengajuan.rejection_notes" class="text-sm text-gray-500 mb-0">{{ formPengajuan.rejection_notes }}</p>
-                            <Link :href="route('approvals.pending', { tab: 'masuk' })">
+                            <Link :href="approvalPendingUrl(route)">
                                 <a-button block>&larr; Kembali ke Daftar Antrean</a-button>
                             </Link>
                         </div>

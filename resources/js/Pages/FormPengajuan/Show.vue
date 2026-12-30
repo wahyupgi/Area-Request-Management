@@ -5,6 +5,7 @@ import DocumentPreview from '@/Components/DocumentPreview.vue';
 import MemoAttachments from '@/Components/MemoAttachments.vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { escapeHtml } from '@/utils/sanitize';
+import { approvalPendingUrl } from '@/composables/approvalNavigation';
 import { computed } from 'vue';
 import {
     LeftOutlined,
@@ -18,7 +19,7 @@ const props = defineProps({ formPengajuan: Object });
 const user = usePage().props.auth.user;
 
 const backRoute = computed(() => {
-    if (user?.role === 'AM') return route('approvals.pending');
+    if (user?.role === 'AM') return approvalPendingUrl(route);
     if (user?.role === 'ADMIN') return route('dashboard');
     return route('form-pengajuan.index');
 });

@@ -3,9 +3,10 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import MemoDocument from '@/Components/MemoDocument.vue';
 import DocumentPreview from '@/Components/DocumentPreview.vue';
 import MemoAttachments from '@/Components/MemoAttachments.vue';
-import { Head } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
 import { escapeHtml } from '@/utils/sanitize';
 import { signatureSrc } from '@/composables/signatureLayout';
+import { approvalPendingUrl } from '@/composables/approvalNavigation';
 import { 
     LeftOutlined,
     CheckCircleOutlined,
@@ -126,9 +127,9 @@ const printMemo = () => {
         <template #header>
             <div class="flex items-center justify-between w-full">
                 <div class="flex items-center gap-2.5">
-                    <button type="button" onclick="history.back()" class="text-gray-400 hover:text-gray-800 dark:hover:text-white transition-colors p-1 -ml-1 flex items-center bg-transparent border-0 cursor-pointer">
+                    <Link :href="approvalPendingUrl(route)" class="text-gray-400 hover:text-gray-800 dark:hover:text-white transition-colors p-1 -ml-1 flex items-center" title="Kembali ke Daftar Antrean">
                         <left-outlined class="text-base" />
-                    </button>
+                    </Link>
                     <div>
                         <h1 class="memo-page-title text-xl font-bold text-gray-800 dark:text-white mb-0">Riwayat Approval</h1>
                         <div class="flex items-center gap-2 text-xs text-gray-500 dark:text-slate-400">

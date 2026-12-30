@@ -8,6 +8,7 @@ import { escapeHtml } from '@/utils/sanitize';
 import { ref, computed } from 'vue';
 import { useSweetAlert } from '@/composables/useSweetAlert';
 import { signatureSrc } from '@/composables/signatureLayout';
+import { approvalPendingUrl } from '@/composables/approvalNavigation';
 import {
     LeftOutlined,
     PrinterOutlined,
@@ -265,7 +266,7 @@ const formatDate = (dateString) => {
         <template #header>
             <div class="flex items-center justify-between w-full">
                 <div class="flex items-center gap-2.5">
-                    <Link :href="route('approvals.pending')" class="text-gray-400 hover:text-gray-800 dark:hover:text-white transition-colors p-1 -ml-1 flex items-center" title="Kembali ke Daftar Antrean">
+                    <Link :href="approvalPendingUrl(route)" class="text-gray-400 hover:text-gray-800 dark:hover:text-white transition-colors p-1 -ml-1 flex items-center" title="Kembali ke Daftar Antrean">
                         <left-outlined class="text-base" />
                     </Link>
                     <div>
@@ -344,14 +345,14 @@ const formatDate = (dateString) => {
 
                         <div v-if="memo.status === 'approved'" class="space-y-4">
                             <a-alert type="success" show-icon message="Memo ini telah resmi disetujui dan tanda tangan digital telah dibubuhkan pada dokumen." />
-                            <Link :href="route('approvals.pending')">
+                            <Link :href="approvalPendingUrl(route)">
                                 <a-button block>&larr; Kembali ke Daftar Antrean</a-button>
                             </Link>
                         </div>
 
                         <div v-else-if="memo.status === 'rejected'" class="space-y-4">
                             <a-alert type="error" show-icon message="Memo ini telah ditolak untuk revisi cabang." />
-                            <Link :href="route('approvals.pending')">
+                            <Link :href="approvalPendingUrl(route)">
                                 <a-button block>&larr; Kembali ke Daftar Antrean</a-button>
                             </Link>
                         </div>

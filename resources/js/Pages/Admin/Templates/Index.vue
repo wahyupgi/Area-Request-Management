@@ -1,7 +1,7 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { PlusOutlined, EditOutlined, CheckCircleOutlined, CloseCircleOutlined } from '@ant-design/icons-vue';
 
 const props = defineProps({ templates: Array });
@@ -9,6 +9,13 @@ const props = defineProps({ templates: Array });
 const page = usePage();
 const requestedTab = new URLSearchParams(page.url.split('?')[1] || '').get('tab');
 const activeTab = ref(['memo', 'ba', 'form'].includes(requestedTab) ? requestedTab : 'memo');
+
+watch(activeTab, (tab) => {
+    if (typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    url.searchParams.set('tab', tab);
+    window.history.replaceState(window.history.state, '', url.toString());
+});
 
 const templatesMemo = computed(() => props.templates.filter(t => t.type === 'memo' || !t.type));
 const templatesBA = computed(() => props.templates.filter(t => t.type === 'ba'));
