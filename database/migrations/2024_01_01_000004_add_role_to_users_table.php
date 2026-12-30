@@ -10,7 +10,13 @@ return new class extends Migration
     {
         Schema::table('users', function (Blueprint $table) {
             $table->enum('role', ['KC', 'AM', 'ADMIN'])->default('KC')->after('password');
+        });
+
+        Schema::table('users', function (Blueprint $table) {
             $table->foreignId('branch_id')->nullable()->after('role')->constrained('branches')->nullOnDelete();
+        });
+
+        Schema::table('users', function (Blueprint $table) {
             $table->foreignId('area_id')->nullable()->after('branch_id')->constrained('areas')->nullOnDelete();
         });
     }
