@@ -366,8 +366,9 @@ class BeritaAcaraController extends Controller
             return;
         }
 
-        try {
-            Mail::to($doc->areaManager->email)->queue(new DocumentSubmitted(
+        \App\Support\AsyncMail::send(
+            $doc->areaManager->email,
+            new DocumentSubmitted(
                 'Berita Acara',
                 $doc->title,
                 $doc->code,
@@ -376,8 +377,7 @@ class BeritaAcaraController extends Controller
                 $doc->areaManager,
                 route('approvals.ba.review', $doc->id),
                 $doc->submitted_at,
-            ));
-        } catch (\Throwable $e) {
-            \Log::warning('Gagal mengantrekan email Berita Acara: ' . $e->getMessage());
-        }
+            ),
+            'Berita Acara'
+        );
     }}

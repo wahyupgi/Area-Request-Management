@@ -23,13 +23,13 @@ class MemoRepository
 
     public function listForApprovalInbox(User $user, int $perPage = 12): LengthAwarePaginator
     {
-        return Memo::with([
-            'template:id,name',
-            'branch:id,name',
-            'creator:id,name',
-            'attachments:id,memo_id',
-            'approvals:id,memo_id,action,notes,created_at',
-        ])
+        return Memo::query()
+            ->select(['id', 'code', 'template_id', 'branch_id', 'created_by', 'title', 'status', 'submitted_at', 'created_at', 'updated_at'])
+            ->with([
+                'template:id,name',
+                'branch:id,name',
+                'creator:id,name',
+            ])
             ->where('area_manager_id', $user->id)
             ->whereIn('status', [
                 Memo::STATUS_SUBMITTED,

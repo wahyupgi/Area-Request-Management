@@ -37,13 +37,27 @@ class ApprovalController extends Controller
         );
 
         // Ambil Berita Acara yang masuk ke AM ini
-        $pendingBA = BeritaAcara::with(['branch:id,name', 'creator:id,name'])
+        $pendingBA = BeritaAcara::query()
+            ->select(['id', 'code', 'title', 'status', 'branch_id', 'created_by', 'submitted_at', 'created_at', 'updated_at'])
+            ->with(['branch:id,name', 'creator:id,name'])
             ->where('area_manager_id', $user->id)
+            ->whereIn('status', [
+                BeritaAcara::STATUS_SUBMITTED,
+                BeritaAcara::STATUS_APPROVED,
+                BeritaAcara::STATUS_REJECTED,
+            ])
             ->orderByDesc('updated_at')
             ->get();
 
-        $pendingFormPengajuans = FormPengajuan::with(['branch:id,name', 'creator:id,name'])
+        $pendingFormPengajuans = FormPengajuan::query()
+            ->select(['id', 'code', 'template', 'title', 'status', 'branch_id', 'created_by', 'submitted_at', 'created_at', 'updated_at'])
+            ->with(['branch:id,name', 'creator:id,name'])
             ->where('area_manager_id', $user->id)
+            ->whereIn('status', [
+                FormPengajuan::STATUS_SUBMITTED,
+                FormPengajuan::STATUS_APPROVED,
+                FormPengajuan::STATUS_REJECTED,
+            ])
             ->orderByDesc('updated_at')
             ->get();
 

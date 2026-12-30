@@ -9,10 +9,9 @@ use App\Models\Notification;
 use App\Models\User;
 use App\Mail\MemoApproved;
 use App\Mail\MemoRejected;
-use Illuminate\Mail\Mailable;
+use App\Support\AsyncMail;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 
 class ApprovalService
@@ -95,7 +94,7 @@ class ApprovalService
 
         $memo->loadMissing(['creator', 'areaManager', 'branch', 'template']);
         if ($memo->creator?->email) {
-            $this->queueMail(
+            AsyncMail::send(
                 $memo->creator->email,
                 new MemoApproved($memo),
                 'MemoApproved'
@@ -127,20 +126,11 @@ class ApprovalService
 
         $memo->loadMissing(['creator', 'areaManager', 'branch', 'template']);
         if ($memo->creator?->email) {
-            $this->queueMail(
+            AsyncMail::send(
                 $memo->creator->email,
                 new MemoRejected($memo, $notes),
                 'MemoRejected'
             );
-        }
-    }
-
-    private function queueMail(string $email, Mailable $mailable, string $context): void
-    {
-        try {
-            Mail::to($email)->queue($mailable);
-        } catch (\Throwable $e) {
-            \Log::warning("Gagal mengantrekan email {$context}: " . $e->getMessage());
         }
     }
 }

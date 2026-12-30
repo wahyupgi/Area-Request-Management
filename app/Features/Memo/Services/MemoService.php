@@ -9,12 +9,11 @@ use App\Models\Notification;
 use App\Models\User;
 use App\Models\Branch;
 use App\Mail\MemoSubmitted;
-use Illuminate\Mail\Mailable;
+use App\Support\AsyncMail;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 
 class MemoService
@@ -203,20 +202,11 @@ class MemoService
 
         $memo->loadMissing(['creator', 'areaManager', 'branch', 'template']);
         if ($memo->areaManager?->email) {
-            $this->queueMail(
+            AsyncMail::send(
                 $memo->areaManager->email,
                 new MemoSubmitted($memo),
                 'MemoSubmitted'
             );
-        }
-    }
-
-    private function queueMail(string $email, Mailable $mailable, string $context): void
-    {
-        try {
-            Mail::to($email)->queue($mailable);
-        } catch (\Throwable $e) {
-            \Log::warning("Gagal mengantrekan email {$context}: " . $e->getMessage());
         }
     }
 

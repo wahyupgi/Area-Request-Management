@@ -389,8 +389,9 @@ class FormPengajuanController extends Controller
             return;
         }
 
-        try {
-            Mail::to($doc->areaManager->email)->queue(new DocumentSubmitted(
+        \App\Support\AsyncMail::send(
+            $doc->areaManager->email,
+            new DocumentSubmitted(
                 'Form Pengajuan',
                 $doc->title,
                 $doc->code,
@@ -399,8 +400,7 @@ class FormPengajuanController extends Controller
                 $doc->areaManager,
                 route('approvals.form-pengajuan.review', $doc->id),
                 $doc->submitted_at,
-            ));
-        } catch (\Throwable $e) {
-            \Log::warning('Gagal mengantrekan email Form Pengajuan: ' . $e->getMessage());
-        }
+            ),
+            'Form Pengajuan'
+        );
     }}

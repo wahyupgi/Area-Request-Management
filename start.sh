@@ -18,5 +18,10 @@ php artisan migrate --force
 rm -rf /var/www/html/public/storage
 php artisan storage:link
 
+# Run background queue worker when an async queue connection is configured
+if [ "${QUEUE_CONNECTION:-sync}" != "sync" ]; then
+    (while true; do php /var/www/html/artisan queue:work --tries=3 --sleep=3 --timeout=30 --max-time=3600 || true; sleep 5; done) &
+fi
+
 # Start Apache in foreground
 exec apache2-foreground
