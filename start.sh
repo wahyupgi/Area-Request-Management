@@ -14,5 +14,9 @@ php artisan view:cache
 # Run database migrations
 php artisan migrate --force
 
+# Ensure storage symlink exists
+rm -rf /var/www/html/public/storage
+php artisan storage:link
+
 # Start Apache in foreground
 exec apache2-foreground
