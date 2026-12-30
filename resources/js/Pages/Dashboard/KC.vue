@@ -4,6 +4,7 @@ import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 import { createTablePagination } from '@/utils/tablePagination';
 import { useDebouncedRef } from '@/composables/useDebounce';
+import { signatureSrc } from '@/composables/signatureLayout';
 import { EditOutlined, FileTextOutlined } from '@ant-design/icons-vue';
 
 const props = defineProps({
@@ -404,7 +405,7 @@ const focusDocuments = (status) => {
                         <a-space v-if="record.status === 'approved' || record.latest_approval?.signature" size="small">
                             <img
                                 v-if="record.latest_approval?.signature"
-                                :src="'/storage/' + record.latest_approval.signature.signature_image"
+                                :src="signatureSrc(record.latest_approval.signature.signature_image)"
                                 alt="Tanda tangan digital AM"
                                 class="kc-memo-signature"
                             />

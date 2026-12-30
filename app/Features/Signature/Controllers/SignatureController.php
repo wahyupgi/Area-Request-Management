@@ -10,7 +10,6 @@ use App\Models\BATemplate;
 use App\Models\FPTemplate;
 use App\Models\MemoTemplate;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 
 class SignatureController extends Controller
@@ -31,15 +30,15 @@ class SignatureController extends Controller
         $existing = DigitalSignature::where('user_id', auth()->id())->first();
 
         if ($existing) {
-            Storage::disk('public')->delete($existing->signature_image);
+            DigitalSignature::deleteLegacyFile($existing->signature_image);
             $existing->delete();
         }
 
-        $path = $request->file('signature_image')->store('signatures', 'public');
+        $encodedImage = DigitalSignature::encodeUploadedImage($request->file('signature_image'));
 
         DigitalSignature::create([
             'user_id'        => auth()->id(),
-            'signature_image' => $path,
+            'signature_image' => $encodedImage,
             'certificate_no' => $request->certificate_no,
         ]);
 
@@ -54,7 +53,7 @@ class SignatureController extends Controller
         $signature = DigitalSignature::where('user_id', auth()->id())->first();
 
         if ($signature) {
-            Storage::disk('public')->delete($signature->signature_image);
+            DigitalSignature::deleteLegacyFile($signature->signature_image);
             $signature->delete();
         }
 

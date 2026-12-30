@@ -4,6 +4,7 @@ import { Head, Link, useForm, router } from '@inertiajs/vue3';
 import { onMounted, ref } from 'vue';
 import { useSweetAlert } from '@/composables/useSweetAlert';
 import { preventNonDigitPaste, restrictToDigits } from '@/composables/numericInput';
+import { signatureSrc } from '@/composables/signatureLayout';
 import {
     LeftOutlined,
     SaveOutlined,
@@ -279,7 +280,7 @@ const deleteAttachment = async (attachment) => {
         >
             <p class="text-sm text-gray-500 mb-4">Tanda tangan digital wajib diisi sebelum Form Pengajuan dikirim ke Area Manager.</p>
             <div v-if="signature && !signatureFile" class="flex items-center gap-4 mb-4 p-3 rounded-xl border border-gray-200 bg-gray-50">
-                <img :src="'/storage/' + signature.signature_image" alt="TTD KC" class="h-14 w-32 object-contain bg-white border border-gray-200 rounded-lg p-1" />
+                <img :src="signatureSrc(signature.signature_image)" alt="TTD KC" class="h-14 w-32 object-contain bg-white border border-gray-200 rounded-lg p-1" />
                 <div>
                     <p class="text-sm text-blue-500 font-medium mb-1">Tanda tangan terdaftar</p>
                     <p class="text-xs text-gray-400">Tanda tangan ini akan digunakan untuk dokumen.</p>

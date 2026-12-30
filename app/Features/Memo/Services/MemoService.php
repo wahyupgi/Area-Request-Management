@@ -167,15 +167,15 @@ class MemoService
         $signature = DigitalSignature::where('user_id', $user->id)->first();
 
         if ($request->hasFile('signature_image')) {
-            $path = $request->file('signature_image')->store('signatures', 'public');
+            $encodedImage = DigitalSignature::encodeUploadedImage($request->file('signature_image'));
 
             if ($signature) {
-                Storage::disk('public')->delete($signature->signature_image);
-                $signature->update(['signature_image' => $path]);
+                DigitalSignature::deleteLegacyFile($signature->signature_image);
+                $signature->update(['signature_image' => $encodedImage]);
             } else {
                 $signature = DigitalSignature::create([
                     'user_id' => $user->id,
-                    'signature_image' => $path,
+                    'signature_image' => $encodedImage,
                 ]);
             }
         }

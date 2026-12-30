@@ -3,6 +3,7 @@ import { useForm, router } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import { DeleteOutlined, SaveOutlined, UploadOutlined } from '@ant-design/icons-vue';
 import { useSweetAlert } from '@/composables/useSweetAlert';
+import { signatureSrc } from '@/composables/signatureLayout';
 
 const { error, confirm } = useSweetAlert();
 
@@ -71,7 +72,7 @@ const remove = async () => {
         <a-row v-if="signature" :gutter="[16, 16]" align="middle" class="profile-signature-current">
             <a-col :xs="24" :sm="8">
                 <div class="profile-signature-image-wrap">
-                    <img :src="`/storage/${signature.signature_image}`" alt="Tanda tangan digital saat ini" class="profile-signature-image" />
+                    <img :src="signatureSrc(signature.signature_image)" alt="Tanda tangan digital saat ini" class="profile-signature-image" />
                 </div>
             </a-col>
             <a-col :xs="24" :sm="16">

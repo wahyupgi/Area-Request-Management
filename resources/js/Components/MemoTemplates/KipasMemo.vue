@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue';
-import { managerDisplayName, signatureColumnFractions } from '@/composables/signatureLayout';
+import { managerDisplayName, signatureColumnFractions, signatureSrc } from '@/composables/signatureLayout';
 
 const props = defineProps({
     memo: { type: Object, required: true },
@@ -169,7 +169,7 @@ const roleLines = (role) => {
         <div v-for="(slot, index) in signatures.slice(0, signatureCount)" :key="'kipas-signature-' + index" class="flex min-w-0 flex-col items-center text-center">
             <p class="mb-1">{{ slot.label }}</p>
             <div class="h-16 w-full flex items-end justify-center relative">
-                <img v-if="slot.signature" :src="'/storage/' + slot.signature" :alt="slot.label || slot.displayName" @error="handleImgError" class="max-w-full h-14 object-contain absolute bottom-0" />
+                <img v-if="slot.signature" :src="signatureSrc(slot.signature)" :alt="slot.label || slot.displayName" @error="handleImgError" class="max-w-full h-14 object-contain absolute bottom-0" />
             </div>
             <p v-if="slot.displayName" class="w-full whitespace-nowrap mt-2 leading-tight">{{ slot.displayName }}</p>
             <p v-if="slot.displayRole" class="w-full font-bold text-gray-800 leading-tight mt-0.5">

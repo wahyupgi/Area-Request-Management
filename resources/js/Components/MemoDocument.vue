@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import KipasMemo from '@/Components/MemoTemplates/KipasMemo.vue';
 import CashOutMemo from '@/Components/MemoTemplates/CashOutMemo.vue';
 import StandardMemo from '@/Components/MemoTemplates/StandardMemo.vue';
-import { managerDisplayName, roleLines, signatureColumnFractions } from '@/composables/signatureLayout';
+import { managerDisplayName, roleLines, signatureColumnFractions, signatureSrc } from '@/composables/signatureLayout';
 
 const props = defineProps({
     memo: { type: Object, required: true },
@@ -253,7 +253,7 @@ const handleImgError = (event) => {
                     <div v-for="(slot, index) in documentSignatures" :key="'blank-sign-' + index" class="flex min-w-0 flex-col items-center text-center">
                         <p class="mb-1">{{ slot.label || 'Disetujui Oleh,' }}</p>
                         <div class="h-16 w-full flex items-end justify-center relative">
-                            <img v-if="slot.user?.digital_signature?.signature_image" :src="'/storage/' + slot.user.digital_signature.signature_image" :alt="slot.label" @error="handleImgError" class="h-14 object-contain absolute bottom-0" />
+                            <img v-if="slot.user?.digital_signature?.signature_image" :src="signatureSrc(slot.user.digital_signature.signature_image)" :alt="slot.label" @error="handleImgError" class="h-14 object-contain absolute bottom-0" />
                         </div>
                         <p class="w-full whitespace-nowrap text-[10px] mt-2 text-black leading-tight">{{ blankSlotName(slot) }}</p>
                         <p class="w-full font-bold text-gray-800 leading-tight mt-0.5">
@@ -269,7 +269,7 @@ const handleImgError = (event) => {
             <template v-if="parafSignatures.length">
                 <div v-for="slot in parafSignatures" :key="'paraf-' + slot.name + slot.role" class="w-10 h-10">
                     <div class="w-10 h-10 border border-black flex items-center justify-center">
-                        <img v-if="slot.user?.digital_signature?.signature_image" :src="'/storage/' + slot.user.digital_signature.signature_image" :alt="slot.label" @error="handleImgError" class="max-w-full max-h-full object-contain" />
+                        <img v-if="slot.user?.digital_signature?.signature_image" :src="signatureSrc(slot.user.digital_signature.signature_image)" :alt="slot.label" @error="handleImgError" class="max-w-full max-h-full object-contain" />
                     </div>
                 </div>
             </template>

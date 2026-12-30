@@ -27,3 +27,10 @@ export const signatureColumnFractions = (slots, getName = (slot) => slot?.name) 
 
     return nameLengths.map((length) => Math.min(2.25, Math.max(1, length / 12)));
 };
+
+export const signatureSrc = (value) => {
+    const raw = String(value || '').trim();
+    if (!raw) return '';
+    if (/^(data:|https?:\/\/|\/)/i.test(raw)) return raw;
+    return `/storage/${raw}`;
+};

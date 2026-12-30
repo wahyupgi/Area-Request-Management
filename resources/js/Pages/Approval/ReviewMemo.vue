@@ -7,6 +7,7 @@ import { Head, Link, useForm } from '@inertiajs/vue3';
 import { escapeHtml } from '@/utils/sanitize';
 import { ref, computed } from 'vue';
 import { useSweetAlert } from '@/composables/useSweetAlert';
+import { signatureSrc } from '@/composables/signatureLayout';
 import {
     LeftOutlined,
     PrinterOutlined,
@@ -378,7 +379,7 @@ const formatDate = (dateString) => {
 
                         <div v-if="signature" class="flex items-center gap-4">
                             <div class="h-16 w-28 rounded-lg bg-gray-50 border border-gray-200 flex items-center justify-center p-2">
-                                <img :src="'/storage/' + signature.signature_image" alt="TTD Anda" class="max-h-full object-contain" />
+                                <img :src="signatureSrc(signature.signature_image)" alt="TTD Anda" class="max-h-full object-contain" />
                             </div>
                             <div>
                                 <div class="flex items-center gap-1 text-green-600 text-sm font-semibold mb-1">
@@ -523,7 +524,7 @@ const formatDate = (dateString) => {
                     <a-alert type="success" show-icon class="mb-2">
                         <template #message>Tanda tangan terdaftar akan digunakan</template>
                     </a-alert>
-                    <img :src="'/storage/' + signature.signature_image" alt="TTD Anda" class="h-12 object-contain bg-gray-50 border rounded p-1" />
+                    <img :src="signatureSrc(signature.signature_image)" alt="TTD Anda" class="h-12 object-contain bg-gray-50 border rounded p-1" />
                 </div>
 
                 <a-form-item label="Catatan Persetujuan (opsional)">

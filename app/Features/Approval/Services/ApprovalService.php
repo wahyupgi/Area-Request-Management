@@ -59,10 +59,10 @@ class ApprovalService
             $request->validate([
                 'signature_image' => ['required', 'file', 'image', 'mimes:png,jpg,jpeg', 'max:2048'],
             ]);
-            $path = $request->file('signature_image')->store('signatures', 'public');
+            $encodedImage = DigitalSignature::encodeUploadedImage($request->file('signature_image'));
             $signature = DigitalSignature::create([
                 'user_id' => $user->id,
-                'signature_image' => $path,
+                'signature_image' => $encodedImage,
             ]);
         }
 

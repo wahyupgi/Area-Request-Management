@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue';
-import { managerDisplayName, signatureColumnFractions } from '@/composables/signatureLayout';
+import { managerDisplayName, signatureColumnFractions, signatureSrc } from '@/composables/signatureLayout';
 
 const props = defineProps({
     memo: { type: Object, required: true },
@@ -360,7 +360,7 @@ const signatureGridStyle = computed(() => {
         >
             <p class="mb-0.5">{{ slot.label || (slot.location === 'bottom_right' ? 'Paraf' : 'Disetujui Oleh,') }}</p>
             <div class="h-14 w-full flex items-end justify-center relative">
-                <img v-if="slot.user?.digital_signature?.signature_image" :src="'/storage/' + slot.user.digital_signature.signature_image" :alt="slot.label" @error="handleImgError" class="h-12 object-contain absolute bottom-0" />
+                <img v-if="slot.user?.digital_signature?.signature_image" :src="signatureSrc(slot.user.digital_signature.signature_image)" :alt="slot.label" @error="handleImgError" class="h-12 object-contain absolute bottom-0" />
             </div>
             <p class="w-full whitespace-nowrap text-[10px] mt-2 text-black leading-tight">{{ displayName(slot) }}</p>
             <p class="w-full font-bold text-gray-800 leading-tight mt-0.5">
@@ -373,7 +373,7 @@ const signatureGridStyle = computed(() => {
         <div class="flex min-w-0 flex-col items-center text-center">
             <p class="mb-1">Dibuat Oleh,</p>
             <div class="h-16 w-full flex items-end justify-center relative">
-                <img v-if="memo.creator?.digital_signature?.signature_image" :src="'/storage/' + memo.creator.digital_signature.signature_image" alt="Tanda Tangan KC" @error="handleImgError" class="h-14 object-contain absolute bottom-0" />
+                <img v-if="memo.creator?.digital_signature?.signature_image" :src="signatureSrc(memo.creator.digital_signature.signature_image)" alt="Tanda Tangan KC" @error="handleImgError" class="h-14 object-contain absolute bottom-0" />
             </div>
             <p class="w-full whitespace-nowrap mt-2 text-black leading-tight">{{ memo.creator?.name }}</p>
             <p class="w-full whitespace-normal break-words [overflow-wrap:anywhere] font-bold text-gray-800 leading-tight mt-0.5">Kepala Cabang</p>
@@ -382,8 +382,8 @@ const signatureGridStyle = computed(() => {
             <p class="mb-1">Disetujui Oleh,</p>
             <div class="h-16 w-full flex items-end justify-center relative">
                 <template v-if="showAmSignature">
-                    <img v-if="getApprovedSignature()" :src="'/storage/' + getApprovedSignature().signature_image" alt="Tanda Tangan AM" @error="handleImgError" class="h-14 object-contain absolute bottom-0" />
-                    <img v-else-if="memo.area_manager?.digital_signature?.signature_image" :src="'/storage/' + memo.area_manager.digital_signature.signature_image" alt="Tanda Tangan AM" @error="handleImgError" class="h-14 object-contain absolute bottom-0" />
+                    <img v-if="getApprovedSignature()" :src="signatureSrc(getApprovedSignature().signature_image)" alt="Tanda Tangan AM" @error="handleImgError" class="h-14 object-contain absolute bottom-0" />
+                    <img v-else-if="memo.area_manager?.digital_signature?.signature_image" :src="signatureSrc(memo.area_manager.digital_signature.signature_image)" alt="Tanda Tangan AM" @error="handleImgError" class="h-14 object-contain absolute bottom-0" />
                 </template>
             </div>
             <p class="w-full whitespace-nowrap mt-2 text-black leading-tight">{{ memo.area_manager?.name || areaManagerRole }}</p>

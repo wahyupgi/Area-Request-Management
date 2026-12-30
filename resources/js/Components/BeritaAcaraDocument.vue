@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue';
-import { managerDisplayName, signatureColumnFractions } from '@/composables/signatureLayout';
+import { managerDisplayName, signatureColumnFractions, signatureSrc } from '@/composables/signatureLayout';
 
 const props = defineProps({
     beritaAcara: { type: Object, required: true },
@@ -296,7 +296,7 @@ const formatCurrency = (value) => {
                 </tr>
                 <tr>
                     <td v-for="(slot, index) in signatureSlots" :key="'signature-' + index" style="height:60px;text-align:center;vertical-align:bottom;padding:0 4px;">
-                        <img v-if="(index === 0 || beritaAcara.status === 'approved') && slot.user?.digital_signature?.signature_image" :src="'/storage/' + slot.user.digital_signature.signature_image" :alt="'TTD ' + slot.role" @error="handleImgError" style="display:block;margin:0 auto;max-height:52px;max-width:100%;object-fit:contain;" />
+                        <img v-if="(index === 0 || beritaAcara.status === 'approved') && slot.user?.digital_signature?.signature_image" :src="signatureSrc(slot.user.digital_signature.signature_image)" :alt="'TTD ' + slot.role" @error="handleImgError" style="display:block;margin:0 auto;max-height:52px;max-width:100%;object-fit:contain;" />
                     </td>
                 </tr>
                 <tr>

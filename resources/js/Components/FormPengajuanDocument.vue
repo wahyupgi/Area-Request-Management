@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue';
-import { shortManagerName } from '@/composables/signatureLayout';
+import { shortManagerName, signatureSrc } from '@/composables/signatureLayout';
 
 const props = defineProps({
     beritaAcara: { type: Object, required: true },
@@ -102,14 +102,14 @@ const managerSignature = computed(() => props.beritaAcara.areaManager?.digital_s
                 <div class="request-signatures">
                     <div class="request-signature">
                         <div class="request-signature-label">PEMOHON</div>
-                        <div class="request-signature-image"><img v-if="creatorSignature" :src="`/storage/${creatorSignature}`" alt="Tanda tangan pemohon" /></div>
+                        <div class="request-signature-image"><img v-if="creatorSignature" :src="signatureSrc(creatorSignature)" alt="Tanda tangan pemohon" /></div>
                         <div class="request-signature-name">{{ data.full_name || beritaAcara.creator?.name || '-' }}</div>
                         <div class="request-signature-role">{{ data.position || 'Kepala Cabang' }}</div>
                         <div class="request-signature-date">Tanggal: {{ formatDate(beritaAcara.created_at) }}</div>
                     </div>
                     <div class="request-signature">
                         <div class="request-signature-label">MENGETAHUI<br />ATASAN PEMOHON</div>
-                        <div class="request-signature-image"><img v-if="beritaAcara.status === 'approved' && managerSignature" :src="`/storage/${managerSignature}`" alt="Tanda tangan atasan" /></div>
+                        <div class="request-signature-image"><img v-if="beritaAcara.status === 'approved' && managerSignature" :src="signatureSrc(managerSignature)" alt="Tanda tangan atasan" /></div>
                         <div class="request-signature-name">{{ areaManagerSignatureName }}</div>
                         <div class="request-signature-role">{{ areaManagerRole }}</div>
                         <div class="request-signature-date">Tanggal:</div>
@@ -168,9 +168,9 @@ const managerSignature = computed(() => props.beritaAcara.areaManager?.digital_s
                     <tbody>
                         <tr class="fitmk-approval-head"><th>PEMOHON</th><th>PENGGANTI</th><th>MENYETUJUI<br />ATASAN PEMOHON</th><th>MENGETAHUI<br />HRD</th></tr>
                         <tr class="fitmk-signature-row">
-                            <td><div class="fitmk-signature-line"><img v-if="creatorSignature" :src="`/storage/${creatorSignature}`" alt="Tanda tangan pemohon" /></div></td>
+                            <td><div class="fitmk-signature-line"><img v-if="creatorSignature" :src="signatureSrc(creatorSignature)" alt="Tanda tangan pemohon" /></div></td>
                             <td><div class="fitmk-signature-line"></div></td>
-                            <td><div class="fitmk-signature-line"><img v-if="beritaAcara.status === 'approved' && managerSignature" :src="`/storage/${managerSignature}`" alt="Tanda tangan atasan" /></div></td>
+                            <td><div class="fitmk-signature-line"><img v-if="beritaAcara.status === 'approved' && managerSignature" :src="signatureSrc(managerSignature)" alt="Tanda tangan atasan" /></div></td>
                             <td><div class="fitmk-signature-line"></div></td>
                         </tr>
                         <tr class="fitmk-signature-names">

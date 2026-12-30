@@ -252,8 +252,8 @@ class FormPengajuanController extends Controller
             $request->validate([
                 'signature_image' => ['required', 'file', 'image', 'mimes:png,jpg,jpeg', 'max:2048'],
             ]);
-            $path = $request->file('signature_image')->store('signatures', 'public');
-            $user->digitalSignature()->updateOrCreate([], ['signature_image' => $path]);
+            $encodedImage = \App\Models\DigitalSignature::encodeUploadedImage($request->file('signature_image'));
+            $user->digitalSignature()->updateOrCreate([], ['signature_image' => $encodedImage]);
             $signature = $user->fresh()->digitalSignature;
         }
 

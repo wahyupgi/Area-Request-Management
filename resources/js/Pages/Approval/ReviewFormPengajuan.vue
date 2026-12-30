@@ -7,6 +7,7 @@ import { Head, Link, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import { useSweetAlert } from '@/composables/useSweetAlert';
 import { escapeHtml } from '@/utils/sanitize';
+import { signatureSrc } from '@/composables/signatureLayout';
 import {
     LeftOutlined,
     SafetyCertificateOutlined,
@@ -243,7 +244,7 @@ const formatDate = (dateString) => {
                         </template>
                         <div v-if="signature" class="flex items-center gap-4">
                             <div class="h-16 w-28 rounded-lg bg-gray-50 border border-gray-200 flex items-center justify-center p-2">
-                                <img :src="'/storage/' + signature.signature_image" alt="TTD Anda" class="max-h-full object-contain" />
+                                <img :src="signatureSrc(signature.signature_image)" alt="TTD Anda" class="max-h-full object-contain" />
                             </div>
                             <div>
                                 <div class="flex items-center gap-1 text-green-600 text-sm font-semibold mb-1">

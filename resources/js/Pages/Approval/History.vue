@@ -5,6 +5,7 @@ import DocumentPreview from '@/Components/DocumentPreview.vue';
 import MemoAttachments from '@/Components/MemoAttachments.vue';
 import { Head } from '@inertiajs/vue3';
 import { escapeHtml } from '@/utils/sanitize';
+import { signatureSrc } from '@/composables/signatureLayout';
 import { 
     LeftOutlined,
     CheckCircleOutlined,
@@ -197,7 +198,7 @@ const printMemo = () => {
                                 </div>
                                 
                                 <div v-if="approval.signature" class="mt-3">
-                                    <img :src="'/storage/' + approval.signature.signature_image" alt="Signature" class="h-16 rounded border border-gray-200 bg-white p-1" />
+                                    <img :src="signatureSrc(approval.signature.signature_image)" alt="Signature" class="h-16 rounded border border-gray-200 bg-white p-1" />
                                 </div>
                             </div>
                         </a-timeline-item>
