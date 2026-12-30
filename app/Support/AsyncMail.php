@@ -13,6 +13,10 @@ class AsyncMail
      */
     public static function send(string $email, Mailable $mailable, string $context): void
     {
+        if (!config('mail.enabled', true)) {
+            return;
+        }
+
         try {
             if (config('queue.default') !== 'sync') {
                 Mail::to($email)->queue($mailable);

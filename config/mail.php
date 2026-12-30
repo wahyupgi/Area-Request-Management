@@ -13,6 +13,8 @@ return [
     |
     */
 
+    'enabled' => filter_var(env('MAIL_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+
     'default' => env('MAIL_MAILER', 'smtp'),
 
     /*
