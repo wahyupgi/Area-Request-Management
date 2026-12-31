@@ -420,6 +420,41 @@ class FormPengajuanController extends Controller
         return back()->with('success', 'Lampiran Form Pengajuan berhasil dihapus.');
     }
 
+    public function destroy(FormPengajuan $formPengajuan)
+    {
+        $user = auth()->user();
+
+        if ($user->isKC()) {
+            abort_unless($formPengajuan->created_by === $user->id, 403);
+
+            if ($formPengajuan->status !== FormPengajuan::STATUS_DRAFT) {
+                return back()->withErrors(['status' => 'Hanya Form Pengajuan draft yang bisa dihapus.']);
+            }
+        } elseif ($user->isAM()) {
+            abort_unless($formPengajuan->area_manager_id === $user->id, 403);
+
+            if ($formPengajuan->status !== FormPengajuan::STATUS_SUBMITTED) {
+                return back()->withErrors(['status' => 'Hanya Form Pengajuan yang sedang diajukan yang bisa dihapus oleh Area Manager.']);
+            }
+        } else {
+            abort(403);
+        }
+
+        $formPengajuan->loadMissing('attachments');
+        foreach ($formPengajuan->attachments as $attachment) {
+            Storage::disk('public')->delete($attachment->file_path);
+        }
+        if ($formPengajuan->attachment_path) {
+            Storage::disk('public')->delete($formPengajuan->attachment_path);
+        }
+
+        $formPengajuan->delete();
+
+        return redirect()
+            ->route($user->isAM() ? 'approvals.pending' : 'form-pengajuan.index')
+            ->with('success', 'Form Pengajuan berhasil dihapus.');
+    }
+
     /**
      * Kirim email ke Area Manager (diantrekan, kegagalan tidak membatalkan pengiriman).
      */

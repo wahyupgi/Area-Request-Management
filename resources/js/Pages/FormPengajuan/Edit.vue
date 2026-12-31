@@ -212,6 +212,12 @@ const deleteAttachment = async (attachment) => {
         router.delete(route('form-pengajuan.attachments.destroy', [props.formPengajuan.id, attachment.id]));
     }
 };
+
+const deleteFormPengajuan = async () => {
+    if (await confirm('Hapus Form Pengajuan ini?', 'Draft Form Pengajuan akan dihapus permanen.')) {
+        router.delete(route('form-pengajuan.destroy', props.formPengajuan.id));
+    }
+};
 </script>
 
 <template>
@@ -235,9 +241,16 @@ const deleteAttachment = async (attachment) => {
         <div class="memo-create-page space-y-6">
             <!-- Status bar -->
             <a-card :bordered="false" class="rounded-lg shadow-sm">
-                <div class="flex items-center gap-3 mb-2">
-                    <a-tag color="default" class="font-mono">{{ formPengajuan.code }}</a-tag>
-                    <a-tag :color="formPengajuan.status === 'rejected' ? 'error' : 'default'" class="font-semibold uppercase">{{ formPengajuan.status === 'rejected' ? 'Ditolak' : 'Draft' }}</a-tag>
+                <div class="flex items-center justify-between gap-3 mb-2">
+                    <div class="flex items-center gap-3">
+                        <a-tag color="default" class="font-mono">{{ formPengajuan.code }}</a-tag>
+                        <a-tag :color="formPengajuan.status === 'rejected' ? 'error' : 'default'" class="font-semibold uppercase">{{ formPengajuan.status === 'rejected' ? 'Ditolak' : 'Draft' }}</a-tag>
+                    </div>
+                    <div v-if="formPengajuan.status === 'draft'" class="delete-memo-wrapper">
+                        <a-button danger type="text" size="small" @click="deleteFormPengajuan">
+                            Hapus Form
+                        </a-button>
+                    </div>
                 </div>
                 <p class="text-sm text-gray-500 mb-0">Jenis: <span class="font-medium text-gray-800">{{ templateLabels[templateName] || templateName }}</span></p>
             </a-card>

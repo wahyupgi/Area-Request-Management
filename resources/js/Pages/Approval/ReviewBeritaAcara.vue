@@ -26,7 +26,7 @@ const isOtherTemplate = computed(() => ['lainnya', 'Berita Acara Lainnya'].inclu
 
 const showRejectModal = ref(false);
 const showApproveConfirm = ref(false);
-const { success } = useSweetAlert();
+const { success, confirm } = useSweetAlert();
 const showDocumentModal = ref(false);
 const showSignersModal = ref(false);
 
@@ -135,6 +135,12 @@ const handleReject = () => {
     rejectForm.post(route('approvals.ba.reject', props.beritaAcara.id), {
         onSuccess: () => { showRejectModal.value = false; },
     });
+};
+
+const handleDeleteSubmitted = async () => {
+    if (await confirm('Hapus Berita Acara yang diajukan?', 'Berita Acara yang terlanjur dikirim ke AM akan dihapus permanen.', 'Hapus')) {
+        router.delete(route('berita-acara.destroy', props.beritaAcara.id));
+    }
 };
 
 const printAttachments = computed(() => [
@@ -387,6 +393,9 @@ const formatDate = (dateString) => {
 
                             <a-button danger block size="large" @click="showRejectModal = true">
                                 Tolak / Minta Revisi Cabang
+                            </a-button>
+                            <a-button danger type="dashed" block size="middle" @click="handleDeleteSubmitted">
+                                Hapus Surat Terkirim
                             </a-button>
                             <Link :href="approvalPendingUrl(route)" class="block text-center mt-2 text-sm text-gray-400 hover:text-gray-600">
                                 &larr; Kembali ke Daftar Antrean

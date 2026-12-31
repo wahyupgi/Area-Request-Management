@@ -246,8 +246,8 @@ const deleteAttachment = async (attachment) => {
 };
 
 const deleteDraft = async () => {
-    if (await confirm('Hapus draft ini?', 'Draft Berita Acara akan dihapus permanen.')) {
-        router.delete(route('berita-acara.index')); // fallback ke index setelah hapus
+    if (await confirm('Hapus Berita Acara ini?', 'Draft Berita Acara akan dihapus permanen.')) {
+        router.delete(route('berita-acara.destroy', props.beritaAcara.id));
     }
 };
 </script>
@@ -277,6 +277,11 @@ const deleteDraft = async () => {
                     <div class="flex items-center gap-3">
                         <a-tag color="default" class="memo-code-tag font-mono">{{ beritaAcara.code }}</a-tag>
                         <a-tag :color="beritaAcara.status === 'rejected' ? 'error' : 'default'" class="memo-status-tag font-semibold uppercase">{{ beritaAcara.status === 'rejected' ? 'Ditolak' : 'Draft' }}</a-tag>
+                    </div>
+                    <div v-if="beritaAcara.status === 'draft'" class="delete-memo-wrapper">
+                        <a-button danger type="text" size="small" @click="deleteDraft">
+                            Hapus Berita Acara
+                        </a-button>
                     </div>
                 </div>
                 <p class="text-sm text-gray-500 mb-0">Template: <span class="font-medium text-gray-800">{{ beritaAcara.meta?.template || '-' }}</span></p>
@@ -491,45 +496,61 @@ const deleteDraft = async () => {
                                 <div class="border border-gray-200 rounded p-4 mb-4 overflow-x-auto">
                                     <h3 class="font-semibold text-sm mb-3">{{ isRevisiAbsensi ? 'Data Absensi' : 'Data Barang Sitaan' }}</h3>
 
-                                    <template>
-                                        <div v-for="(row, index) in form.meta.data.rows" :key="index" class="border border-gray-200 rounded p-3 mb-3">
-                                            <div class="flex justify-between items-center mb-2">
-                                                <strong class="text-xs">Baris {{ index + 1 }}</strong>
-                                                <a-button type="text" danger @click="removeTemplateRow(index)">
-                                                    <template #icon><delete-outlined /></template>
-                                                </a-button>
-                                            </div>
-                                            <template v-if="isRevisiAbsensi">
-                                                <a-row :gutter="8">
-                                                    <a-col :xs="24" :sm="12" :md="8"><a-input v-model:value="row.nama" placeholder="Nama" class="mb-2" /></a-col>
-                                                    <a-col :xs="24" :sm="12" :md="8"><a-input v-model:value="row.nik" placeholder="NIK" @keydown="restrictToDigits" @paste="preventNonDigitPaste" class="mb-2" /></a-col>
-                                                    <a-col :xs="24" :sm="12" :md="8"><a-input v-model:value="row.tanggal" type="date" class="mb-2" /></a-col>
-                                                    <a-col :xs="24" :sm="12" :md="8"><a-input v-model:value="row.absensi_in" type="time" placeholder="Absensi IN" class="mb-2" /></a-col>
-                                                    <a-col :xs="24" :sm="12" :md="8"><a-input v-model:value="row.absensi_out" type="time" placeholder="Absensi OUT" class="mb-2" /></a-col>
-                                                    <a-col :xs="24" :sm="12" :md="8"><a-input v-model:value="row.ket" placeholder="Keterangan" class="mb-2" /></a-col>
-                                                </a-row>
-                                            </template>
-                                            <template v-else-if="isPenghapusanBarang">
-                                                <div v-for="field in [['cabang','Cabang'],['nama_nasabah','Nama Nasabah'],['no_faktur','No. Faktur'],['barang','Barang']]" :key="field[0]" class="flex items-center gap-3 mb-2">
-                                                    <span class="w-[35%] flex-shrink-0">{{ field[1] }}</span>
-                                                    <span class="text-gray-400">:</span>
-                                                    <a-input v-model:value="row[field[0]]" placeholder="Isi Data" class="flex-1" />
-                                                </div>
-                                                <div class="flex items-center gap-3">
-                                                    <span class="w-[35%] flex-shrink-0">Nominal Pinjaman</span>
-                                                    <span class="text-gray-400">:</span>
-                                                    <a-input-number v-model:value="row.nominal_pinjaman" :precision="0" :formatter="formatNominalInput" :parser="parseNominalInput" @keydown="restrictToDigits" @paste="preventNonDigitPaste" placeholder="Isi Data" class="flex-1 w-full" />
-                                                </div>
-                                            </template>
+                                    <div v-for="(row, index) in form.meta.data.rows" :key="index" class="border border-gray-200 rounded p-3 mb-3">
+                                        <div class="flex justify-between items-center mb-2">
+                                            <strong class="text-xs">Baris {{ index + 1 }}</strong>
+                                            <a-button type="text" danger @click="removeTemplateRow(index)">
+                                                <template #icon><delete-outlined /></template>
+                                            </a-button>
                                         </div>
-                                        <a-button type="dashed" block @click="addTemplateRow">
-                                            <template #icon><plus-outlined /></template>
-                                            Tambah Baris
-                                        </a-button>
-                                        <a-form-item v-if="isPenghapusanBarang" label="Kronologi" class="mt-4 mb-0">
-                                            <a-textarea v-model:value="form.meta.data.kronologi" :rows="5" />
-                                        </a-form-item>
-                                    </template>
+                                        <template v-if="isRevisiAbsensi">
+                                            <a-row :gutter="8">
+                                                <a-col :xs="24" :sm="12" :md="8">
+                                                    <div class="text-xs text-gray-500 mb-1">Nama <span class="text-red-500">*</span></div>
+                                                    <a-input v-model:value="row.nama" placeholder="Nama karyawan" class="mb-2" />
+                                                </a-col>
+                                                <a-col :xs="24" :sm="12" :md="8">
+                                                    <div class="text-xs text-gray-500 mb-1">NIK <span class="text-red-500">*</span></div>
+                                                    <a-input v-model:value="row.nik" placeholder="NIK" @keydown="restrictToDigits" @paste="preventNonDigitPaste" class="mb-2" />
+                                                </a-col>
+                                                <a-col :xs="24" :sm="12" :md="8">
+                                                    <div class="text-xs text-gray-500 mb-1">Tanggal <span class="text-red-500">*</span></div>
+                                                    <a-input v-model:value="row.tanggal" type="date" class="mb-2" />
+                                                </a-col>
+                                                <a-col :xs="24" :sm="12" :md="8">
+                                                    <div class="text-xs text-gray-500 mb-1">Absensi IN <span class="text-red-500">*</span></div>
+                                                    <a-input v-model:value="row.absensi_in" type="time" placeholder="Absensi IN" class="mb-2" />
+                                                </a-col>
+                                                <a-col :xs="24" :sm="12" :md="8">
+                                                    <div class="text-xs text-gray-500 mb-1">Absensi Out <span class="text-red-500">*</span></div>
+                                                    <a-input v-model:value="row.absensi_out" type="time" placeholder="Absensi OUT" class="mb-2" />
+                                                </a-col>
+                                                <a-col :xs="24" :sm="12" :md="8">
+                                                    <div class="text-xs text-gray-500 mb-1">Keterangan</div>
+                                                    <a-input v-model:value="row.ket" placeholder="Keterangan" class="mb-2" />
+                                                </a-col>
+                                            </a-row>
+                                        </template>
+                                        <template v-else-if="isPenghapusanBarang">
+                                            <div v-for="field in [['cabang','Cabang'],['nama_nasabah','Nama Nasabah'],['no_faktur','No. Faktur'],['barang','Barang']]" :key="field[0]" class="flex items-center gap-3 mb-2">
+                                                <span class="w-[35%] flex-shrink-0">{{ field[1] }}</span>
+                                                <span class="text-gray-400">:</span>
+                                                <a-input v-model:value="row[field[0]]" placeholder="Isi Data" class="flex-1" />
+                                            </div>
+                                            <div class="flex items-center gap-3">
+                                                <span class="w-[35%] flex-shrink-0">Nominal Pinjaman</span>
+                                                <span class="text-gray-400">:</span>
+                                                <a-input-number v-model:value="row.nominal_pinjaman" :precision="0" :formatter="formatNominalInput" :parser="parseNominalInput" @keydown="restrictToDigits" @paste="preventNonDigitPaste" placeholder="Isi Data" class="flex-1 w-full" />
+                                            </div>
+                                        </template>
+                                    </div>
+                                    <a-button type="dashed" block @click="addTemplateRow">
+                                        <template #icon><plus-outlined /></template>
+                                        Tambah Baris
+                                    </a-button>
+                                    <a-form-item v-if="isPenghapusanBarang" label="Kronologi" class="mt-4 mb-0">
+                                        <a-textarea v-model:value="form.meta.data.kronologi" :rows="5" />
+                                    </a-form-item>
                                 </div>
 
                                 <a-form-item label="Keterangan Tambahan" class="mb-4">

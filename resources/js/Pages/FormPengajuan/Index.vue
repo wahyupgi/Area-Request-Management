@@ -2,10 +2,12 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
+import { useSweetAlert } from '@/composables/useSweetAlert';
 import { getDocumentStatusFromUrl, saveDocumentStatus } from '@/composables/documentListNavigation';
-import { PlusOutlined, EditOutlined, FileTextOutlined } from '@ant-design/icons-vue';
+import { PlusOutlined, EditOutlined, FileTextOutlined, DeleteOutlined } from '@ant-design/icons-vue';
 
 const props = defineProps({ items: { type: Array, default: () => [] } });
+const { confirm } = useSweetAlert();
 const statusFilter = ref(getDocumentStatusFromUrl() ?? '');
 saveDocumentStatus('form-pengajuan', statusFilter.value, { syncUrl: true });
 watch(statusFilter, (status) => saveDocumentStatus('form-pengajuan', status, { syncUrl: true }));
@@ -26,11 +28,17 @@ const columns = [
     { title: 'Cabang', key: 'branch', width: 170 },
     { title: 'Status', dataIndex: 'status', key: 'status', width: 130 },
     { title: 'Tanggal', dataIndex: 'created_at', key: 'created_at', width: 130 },
-    { title: 'Aksi', key: 'action', align: 'center', width: 85 },
+    { title: 'Aksi', key: 'action', align: 'center', width: 112 },
 ];
 
 const onFilterChange = (event) => {
     statusFilter.value = event.target.value;
+};
+
+const deleteDraftForm = async (record) => {
+    if (await confirm('Hapus Form Pengajuan ini?', 'Draft Form Pengajuan yang dihapus tidak dapat dikembalikan.', 'Hapus')) {
+        router.delete(route('form-pengajuan.destroy', record.id), { preserveScroll: true });
+    }
 };
 </script>
 
@@ -103,6 +111,16 @@ const onFilterChange = (event) => {
                                         <FileTextOutlined />
                                     </button>
                                 </Link>
+                            </a-tooltip>
+                            <a-tooltip v-if="record.status === 'draft'" title="Hapus Draft" placement="top">
+                                <button
+                                    type="button"
+                                    class="table-btn-action text-red-500 hover:text-red-600"
+                                    aria-label="Hapus Draft"
+                                    @click="deleteDraftForm(record)"
+                                >
+                                    <DeleteOutlined />
+                                </button>
                             </a-tooltip>
                         </div>
                     </template>

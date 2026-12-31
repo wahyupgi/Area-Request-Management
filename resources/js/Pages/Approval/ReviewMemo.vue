@@ -3,7 +3,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import MemoDocument from '@/Components/MemoDocument.vue';
 import DocumentPreview from '@/Components/DocumentPreview.vue';
 import MemoAttachments from '@/Components/MemoAttachments.vue';
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { escapeHtml } from '@/utils/sanitize';
 import { ref, computed } from 'vue';
 import { useSweetAlert } from '@/composables/useSweetAlert';
@@ -31,7 +31,7 @@ const isOtherTemplate = computed(() => props.memo?.template?.name === 'Lainnya')
 
 const showRejectModal = ref(false);
 const showApproveConfirm = ref(false);
-const { success } = useSweetAlert();
+const { success, confirm } = useSweetAlert();
 
 const approveForm = useForm({
     notes: '',
@@ -92,6 +92,12 @@ const handleReject = () => {
     rejectForm.post(route('approvals.reject', props.memo.id), {
         onSuccess: () => { showRejectModal.value = false; },
     });
+};
+
+const handleDeleteSubmitted = async () => {
+    if (await confirm('Hapus memo yang diajukan?', 'Memo yang terlanjur dikirim ke AM akan dihapus permanen.', 'Hapus')) {
+        router.delete(route('memos.destroy', props.memo.id));
+    }
 };
 
 const waitForAttachments = () => new Promise((resolve) => {
@@ -397,6 +403,10 @@ const formatDate = (dateString) => {
 
                             <a-button danger block size="large" @click="showRejectModal = true">
                                 <template #icon></template> Tolak / Minta Revisi Cabang
+                            </a-button>
+
+                            <a-button danger type="dashed" block size="middle" @click="handleDeleteSubmitted">
+                                Hapus Surat Terkirim
                             </a-button>
                         </div>
                     </a-card>

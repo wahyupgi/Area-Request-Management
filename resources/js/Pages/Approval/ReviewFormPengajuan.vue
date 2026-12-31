@@ -3,7 +3,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import FormPengajuanDocument from '@/Components/FormPengajuanDocument.vue';
 import DocumentPreview from '@/Components/DocumentPreview.vue';
 import MemoAttachments from '@/Components/MemoAttachments.vue';
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import { useSweetAlert } from '@/composables/useSweetAlert';
 import { escapeHtml } from '@/utils/sanitize';
@@ -20,7 +20,7 @@ const props = defineProps({
     formPengajuan: { type: Object, required: true },
     signature: { type: Object, default: null },
 });
-const { success } = useSweetAlert();
+const { success, confirm } = useSweetAlert();
 const showRejectModal = ref(false);
 const showApproveModal = ref(false);
 const approveForm = useForm({});
@@ -57,6 +57,11 @@ const requestApprove = () => {
 const reject = () => rejectForm.post(route('approvals.form-pengajuan.reject', props.formPengajuan.id), {
     onSuccess: () => { showRejectModal.value = false; },
 });
+const handleDeleteSubmitted = async () => {
+    if (await confirm('Hapus Form Pengajuan yang diajukan?', 'Form Pengajuan yang terlanjur dikirim ke AM akan dihapus permanen.', 'Hapus')) {
+        router.delete(route('form-pengajuan.destroy', props.formPengajuan.id));
+    }
+};
 const printFileName = () =>
     `Form Pengajuan - ${[props.formPengajuan.title, props.formPengajuan.code].filter(Boolean).join(' - ') || 'Dokumen'}`
         .replace(/[<>:"|?*]/g, '-')
@@ -282,6 +287,9 @@ const formatDate = (dateString) => {
                             </a-button>
                             <a-button danger block size="large" @click="showRejectModal = true">
                                 Tolak / Minta Revisi Cabang
+                            </a-button>
+                            <a-button danger type="dashed" block size="middle" @click="handleDeleteSubmitted">
+                                Hapus Surat Terkirim
                             </a-button>
                         </div>
                     </a-card>

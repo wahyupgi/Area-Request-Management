@@ -263,23 +263,36 @@ class MemoController extends Controller
     }
 
     /**
-     * Delete memo (only draft).
+     * Delete memo (KC: draft only, AM: submitted only).
      */
     public function destroy(Memo $memo)
     {
         $user = auth()->user();
 
-        if ($memo->created_by !== $user->id) {
-            abort(403);
-        }
+        if ($user->isKC()) {
+            if ($memo->created_by !== $user->id) {
+                abort(403);
+            }
 
-        if ($memo->status !== 'draft') {
-            return back()->withErrors(['status' => 'Hanya memo draft yang bisa dihapus.']);
+            if ($memo->status !== 'draft') {
+                return back()->withErrors(['status' => 'Hanya memo draft yang bisa dihapus.']);
+            }
+        } elseif ($user->isAM()) {
+            if ($memo->area_manager_id !== $user->id) {
+                abort(403);
+            }
+
+            if ($memo->status !== 'submitted') {
+                return back()->withErrors(['status' => 'Hanya memo yang sedang diajukan yang bisa dihapus oleh Area Manager.']);
+            }
+        } else {
+            abort(403);
         }
 
         $this->service->deleteMemo($memo);
 
-        return redirect()->route('memos.index')
+        return redirect()
+            ->route($user->isAM() ? 'approvals.pending' : 'memos.index')
             ->with('success', 'Memo berhasil dihapus.');
     }
     /**

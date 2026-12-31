@@ -13,6 +13,10 @@ Route::middleware('role:KC')->group(function () {
     Route::post('/memos/{memo}/submit', [MemoController::class, 'submit'])->name('memos.submit');
     Route::post('/memos/{memo}/attachments', [MemoController::class, 'uploadAttachment'])->name('memos.attachments.upload');
     Route::delete('/memos/{memo}/attachments/{attachment}', [MemoController::class, 'deleteAttachment'])->name('memos.attachments.delete');
+});
+
+// KC (draft) & AM (submitted) can delete a memo
+Route::middleware('role:KC,AM')->group(function () {
     Route::delete('/memos/{memo}', [MemoController::class, 'destroy'])->name('memos.destroy');
 });
 

@@ -8,11 +8,12 @@ const props = defineProps({
 
 const template = computed(() => props.beritaAcara.meta?.template || 'standard');
 const isTemplateOne = computed(() => ['template_1', 'pengembalian_dana', 'Pengembalian Dana'].includes(template.value));
-const isCostRequest = computed(() => template.value === 'permohonan_biaya_kost');
+const isCostRequest = computed(() => ['permohonan_biaya_kost', 'Permohonan Biaya Kost'].includes(template.value));
 const isAttendanceRevision = computed(() => ['revisi_absensi', 'Permintaan Revisi Absensi'].includes(template.value));
 const isSeizedGoods = computed(() => ['penghapusan_barang_sitaan', 'Penghapusan Barang Sitaan'].includes(template.value));
 const isEwalletReplacement = computed(() => template.value === 'Pergantian Rekening Ewallet');
 const isOtherTemplate = computed(() => ['lainnya', 'Berita Acara Lainnya'].includes(template.value));
+const hasDataIntro = computed(() => /sebagai berikut\s*:?\s*$/i.test(String(props.beritaAcara.pengantar || '').trim()));
 const templateRows = computed(() => props.beritaAcara.meta?.data?.rows || []);
 const otherTemplateColumns = computed(() => {
     const columns = props.beritaAcara.meta?.data?.table_columns;
@@ -153,7 +154,7 @@ const formatCurrency = (value) => {
 
         <div class="text-xs mb-3 leading-normal text-justify">
             <p>{{ beritaAcara.pengantar }}</p>
-            <p v-if="!isSeizedGoods && !isTemplateOne && !isOtherTemplate" class="mt-2">Dengan data sebagai berikut :</p>
+            <p v-if="!isSeizedGoods && !isTemplateOne && !isOtherTemplate && !hasDataIntro" class="mt-2">Dengan data sebagai berikut :</p>
         </div>
 
         <template v-if="isOtherTemplate">
@@ -199,29 +200,6 @@ const formatCurrency = (value) => {
             </tbody>
         </table>
 
-        <table v-else-if="templateRows.length && templateRows.some(row => Object.values(row).some(v => v))" style="width:100%;table-layout:fixed;border-collapse:collapse;margin:0.75rem 0 1rem;font-family:Tahoma,sans-serif;font-size:11px;">
-            <thead>
-                <tr>
-                    <th style="width:8%;border:1px solid #000;background:#1f497d;color:#fff!important;padding:6px;text-align:center;-webkit-print-color-adjust:exact;print-color-adjust:exact;">No.</th>
-                    <th
-                        v-for="column in otherTemplateColumns"
-                        :key="column.key"
-                        style="border:1px solid #000;background:#1f497d;color:#fff!important;padding:6px;text-align:center;-webkit-print-color-adjust:exact;print-color-adjust:exact;"
-                    >{{ column.label }}</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr v-for="(row, index) in templateRows" :key="index">
-                    <td style="border:1px solid #000;padding:6px;text-align:center;">{{ index + 1 }}</td>
-                    <td
-                        v-for="column in otherTemplateColumns"
-                        :key="column.key"
-                        style="border:1px solid #000;padding:6px;white-space:pre-wrap;overflow-wrap:anywhere;"
-                    >{{ row[column.key] || '-' }}</td>
-                </tr>
-            </tbody>
-        </table>
-
         <table v-else-if="isAttendanceRevision" style="width:100%;table-layout:fixed;border-collapse:collapse;margin:0.75rem 0 1rem;font-family:Tahoma,sans-serif;font-size:11px;">
             <colgroup>
                 <col style="width:5%;" />
@@ -261,6 +239,29 @@ const formatCurrency = (value) => {
             <tbody>
                 <tr v-for="(row, index) in templateRows" :key="index">
                     <td v-for="(value, columnIndex) in [index + 1, row.cabang, row.nama_nasabah, row.no_faktur, row.barang, row.nominal_pinjaman]" :key="columnIndex" style="border:1px solid #000;padding:4px;text-align:center;">{{ columnIndex === 5 ? formatCurrency(value) : value }}</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <table v-else-if="templateRows.length && templateRows.some(row => Object.values(row).some(v => v))" style="width:100%;table-layout:fixed;border-collapse:collapse;margin:0.75rem 0 1rem;font-family:Tahoma,sans-serif;font-size:11px;">
+            <thead>
+                <tr>
+                    <th style="width:8%;border:1px solid #000;background:#1f497d;color:#fff!important;padding:6px;text-align:center;-webkit-print-color-adjust:exact;print-color-adjust:exact;">No.</th>
+                    <th
+                        v-for="column in otherTemplateColumns"
+                        :key="column.key"
+                        style="border:1px solid #000;background:#1f497d;color:#fff!important;padding:6px;text-align:center;-webkit-print-color-adjust:exact;print-color-adjust:exact;"
+                    >{{ column.label }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr v-for="(row, index) in templateRows" :key="index">
+                    <td style="border:1px solid #000;padding:6px;text-align:center;">{{ index + 1 }}</td>
+                    <td
+                        v-for="column in otherTemplateColumns"
+                        :key="column.key"
+                        style="border:1px solid #000;padding:6px;white-space:pre-wrap;overflow-wrap:anywhere;"
+                    >{{ row[column.key] || '-' }}</td>
                 </tr>
             </tbody>
         </table>

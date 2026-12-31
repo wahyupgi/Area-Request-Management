@@ -636,7 +636,6 @@ const confirmSignature = () => {
 
                             <div v-else class="border border-gray-200 rounded p-4 mb-4 overflow-x-auto">
                                 <h3 class="font-semibold text-sm mb-3">{{ form.meta.template === 'Permintaan Revisi Absensi' ? 'Data Absensi' : 'Data Barang Sitaan' }}</h3>
-                                <template>
                                 <div v-for="(row, index) in form.meta.data.rows" :key="index" class="border border-gray-200 rounded p-3 mb-3">
                                     <div class="flex justify-between items-center mb-2">
                                         <strong class="text-xs">Baris {{ index + 1 }}</strong>
@@ -647,26 +646,34 @@ const confirmSignature = () => {
                                     <template v-if="form.meta.template === 'Permintaan Revisi Absensi'">
                                         <a-row :gutter="8">
                                             <a-col :xs="24" :sm="12" :md="8">
-                                                <a-input v-model:value="row.nama" placeholder="Nama" :status="baFieldErrors[`row.${index}.nama`] ? 'error' : ''" @change="clearBaError(`row.${index}.nama`)" class="mb-1" />
+                                                <div class="text-xs text-gray-500 mb-1">Nama <span class="text-red-500">*</span></div>
+                                                <a-input v-model:value="row.nama" placeholder="Nama karyawan" :status="baFieldErrors[`row.${index}.nama`] ? 'error' : ''" @change="clearBaError(`row.${index}.nama`)" class="mb-1" />
                                                 <div v-if="baFieldErrors[`row.${index}.nama`]" class="text-red-500 text-xs mb-2">{{ baFieldErrors[`row.${index}.nama`] }}</div>
                                             </a-col>
                                             <a-col :xs="24" :sm="12" :md="8">
+                                                <div class="text-xs text-gray-500 mb-1">NIK <span class="text-red-500">*</span></div>
                                                 <a-input v-model:value="row.nik" placeholder="NIK" @keydown="restrictToDigits" @paste="preventNonDigitPaste" :status="baFieldErrors[`row.${index}.nik`] ? 'error' : ''" @change="clearBaError(`row.${index}.nik`)" class="mb-1" />
                                                 <div v-if="baFieldErrors[`row.${index}.nik`]" class="text-red-500 text-xs mb-2">{{ baFieldErrors[`row.${index}.nik`] }}</div>
                                             </a-col>
                                             <a-col :xs="24" :sm="12" :md="8">
+                                                <div class="text-xs text-gray-500 mb-1">Tanggal <span class="text-red-500">*</span></div>
                                                 <a-input v-model:value="row.tanggal" type="date" placeholder="Tanggal" :status="baFieldErrors[`row.${index}.tanggal`] ? 'error' : ''" @change="clearBaError(`row.${index}.tanggal`)" class="mb-1" />
                                                 <div v-if="baFieldErrors[`row.${index}.tanggal`]" class="text-red-500 text-xs mb-2">{{ baFieldErrors[`row.${index}.tanggal`] }}</div>
                                             </a-col>
                                             <a-col :xs="24" :sm="12" :md="8">
+                                                <div class="text-xs text-gray-500 mb-1">Absensi IN <span class="text-red-500">*</span></div>
                                                 <a-input v-model:value="row.absensi_in" type="time" placeholder="Absensi IN" :status="baFieldErrors[`row.${index}.absensi_in`] ? 'error' : ''" @change="clearBaError(`row.${index}.absensi_in`)" class="mb-1" />
                                                 <div v-if="baFieldErrors[`row.${index}.absensi_in`]" class="text-red-500 text-xs mb-2">{{ baFieldErrors[`row.${index}.absensi_in`] }}</div>
                                             </a-col>
                                             <a-col :xs="24" :sm="12" :md="8">
+                                                <div class="text-xs text-gray-500 mb-1">Absensi Out <span class="text-red-500">*</span></div>
                                                 <a-input v-model:value="row.absensi_out" type="time" placeholder="Absensi Out" :status="baFieldErrors[`row.${index}.absensi_out`] ? 'error' : ''" @change="clearBaError(`row.${index}.absensi_out`)" class="mb-1" />
                                                 <div v-if="baFieldErrors[`row.${index}.absensi_out`]" class="text-red-500 text-xs mb-2">{{ baFieldErrors[`row.${index}.absensi_out`] }}</div>
                                             </a-col>
-                                            <a-col :xs="24" :sm="12" :md="8"><a-input v-model:value="row.ket" placeholder="Keterangan" class="mb-2" /></a-col>
+                                            <a-col :xs="24" :sm="12" :md="8">
+                                                <div class="text-xs text-gray-500 mb-1">Keterangan</div>
+                                                <a-input v-model:value="row.ket" placeholder="Keterangan" class="mb-2" />
+                                            </a-col>
                                         </a-row>
                                     </template>
                                     <template v-else-if="form.meta.template === 'Penghapusan Barang Sitaan'">
@@ -725,7 +732,6 @@ const confirmSignature = () => {
                                 <a-form-item v-if="form.meta.template === 'Penghapusan Barang Sitaan'" label="Kronologi" class="mt-4 mb-0">
                                     <a-textarea v-model:value="form.meta.data.kronologi" :rows="5" />
                                 </a-form-item>
-                                </template>
                             </div>
 
                             <a-form-item v-if="form.meta.template !== 'Penghapusan Barang Sitaan'" label="Keterangan Tambahan / Alasan" class="mb-4">

@@ -2,6 +2,7 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { ref, computed, watch } from 'vue';
+import { useSweetAlert } from '@/composables/useSweetAlert';
 import { getApprovalTabFromUrl, normalizeApprovalTab, saveApprovalTab } from '@/composables/approvalNavigation';
 import { 
     InboxOutlined, 
@@ -10,7 +11,8 @@ import {
     HistoryOutlined,
     DownloadOutlined,
     AuditOutlined,
-    EyeOutlined
+    EyeOutlined,
+    DeleteOutlined
 } from '@ant-design/icons-vue';
 import { createTablePagination } from '@/utils/tablePagination';
 import IconReview3D from '@/Components/Icons/IconReview3D.vue';
@@ -39,6 +41,8 @@ const downloadCsv = () => {
     link.click();
     URL.revokeObjectURL(url);
 };
+
+const { confirm } = useSweetAlert();
 
 const props = defineProps({
     allMemos: Object,
@@ -131,7 +135,7 @@ const unifiedColumns = computed(() => [
     { title: 'Cabang', dataIndex: 'branch', key: 'branch', width: '15%' },
     { title: 'Status', dataIndex: 'status', key: 'status', width: '10%' },
     { title: 'Tanggal', dataIndex: '_date', key: 'date', width: '10%' },
-    { title: 'Aksi', dataIndex: 'action', key: 'action', align: 'center', width: 76 },
+    { title: 'Aksi', dataIndex: 'action', key: 'action', align: 'center', width: 96 },
 ]);
 
 const historyStatusConfig = {
@@ -158,6 +162,21 @@ const goToDetail = (record) => {
     const url = new URL(targetUrl, window.location.origin);
     url.searchParams.set('tab', activeTab.value);
     router.visit(url.pathname + url.search);
+};
+
+const deleteSubmittedDocument = async (record) => {
+    if (record.status !== 'submitted') return;
+    if (!await confirm('Hapus surat yang diajukan?', `${itemTypeLabel(record)} "${record.title || record.code}" akan dihapus permanen.`, 'Hapus')) {
+        return;
+    }
+
+    const destroyRoute = record._itemType === 'memo'
+        ? route('memos.destroy', record.id)
+        : isFormPengajuan(record)
+            ? route('form-pengajuan.destroy', record.id)
+            : route('berita-acara.destroy', record.id);
+
+    router.delete(destroyRoute, { preserveScroll: true });
 };
 
 const disableFutureEndDate = (date) => date && date.startOf('day').valueOf() > new Date().setHours(0, 0, 0, 0);
@@ -265,7 +284,7 @@ const disableFutureEndDate = (date) => date && date.startOf('day').valueOf() > n
                                 {{ formatDate(record._date) }}
                             </template>
                             <template v-if="column.key === 'action'">
-                                <div class="flex items-center justify-center">
+                                <div class="flex items-center justify-center gap-1.5">
                                     <a-tooltip v-if="record.status === 'submitted'" title="Review Dokumen" placement="top">
                                         <button 
                                             type="button" 
@@ -274,6 +293,16 @@ const disableFutureEndDate = (date) => date && date.startOf('day').valueOf() > n
                                             @click="goToDetail(record)"
                                         >
                                             <IconReview3D :size="30" />
+                                        </button>
+                                    </a-tooltip>
+                                    <a-tooltip v-if="record.status === 'submitted'" title="Hapus Surat Terkirim" placement="top">
+                                        <button
+                                            type="button"
+                                            class="am-btn-3d-action text-red-500 hover:text-red-600"
+                                            aria-label="Hapus Surat Terkirim"
+                                            @click="deleteSubmittedDocument(record)"
+                                        >
+                                            <DeleteOutlined class="text-base" />
                                         </button>
                                     </a-tooltip>
                                     <a-tooltip v-else title="Lihat Detail" placement="top">

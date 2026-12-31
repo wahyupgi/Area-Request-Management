@@ -2,12 +2,15 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
+import { useSweetAlert } from '@/composables/useSweetAlert';
 import { getDocumentStatusFromUrl, saveDocumentStatus } from '@/composables/documentListNavigation';
-import { PlusOutlined, EditOutlined, FileTextOutlined } from '@ant-design/icons-vue';
+import { PlusOutlined, EditOutlined, FileTextOutlined, DeleteOutlined } from '@ant-design/icons-vue';
 
 const props = defineProps({
     items: Array,
 });
+
+const { confirm } = useSweetAlert();
 
 const statusFilter = ref(getDocumentStatusFromUrl() ?? '');
 saveDocumentStatus('berita-acara', statusFilter.value, { syncUrl: true });
@@ -30,13 +33,18 @@ const templateLabels = {
 const onFilterChange = (event) => {
     statusFilter.value = event.target.value || '';
 };
+const deleteDraftBa = async (record) => {
+    if (await confirm('Hapus Berita Acara ini?', 'Draft Berita Acara yang dihapus tidak dapat dikembalikan.', 'Hapus')) {
+        router.delete(route('berita-acara.destroy', record.id), { preserveScroll: true });
+    }
+};
 const columns = [
     { title: 'Kode', dataIndex: 'code', key: 'code', width: 160 },
     { title: 'Perihal', key: 'template' },
     { title: 'Cabang', key: 'branch', width: 170 },
     { title: 'Status', dataIndex: 'status', key: 'status', width: 130 },
     { title: 'Tanggal', dataIndex: 'created_at', key: 'created_at', width: 130 },
-    { title: 'Aksi', key: 'action', align: 'center', width: 85 },
+    { title: 'Aksi', key: 'action', align: 'center', width: 112 },
 ];
 </script>
 
@@ -106,6 +114,16 @@ const columns = [
                                         <FileTextOutlined />
                                     </button>
                                 </Link>
+                            </a-tooltip>
+                            <a-tooltip v-if="record.status === 'draft'" title="Hapus Draft" placement="top">
+                                <button
+                                    type="button"
+                                    class="table-btn-action text-red-500 hover:text-red-600"
+                                    aria-label="Hapus Draft"
+                                    @click="deleteDraftBa(record)"
+                                >
+                                    <DeleteOutlined />
+                                </button>
                             </a-tooltip>
                         </div>
                     </template>

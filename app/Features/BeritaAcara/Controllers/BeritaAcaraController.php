@@ -319,6 +319,44 @@ class BeritaAcaraController extends Controller
     }
 
     /**
+     * Hapus Berita Acara (KC: draft saja, AM: status submitted saja).
+     */
+    public function destroy(BeritaAcara $beritaAcara)
+    {
+        $user = auth()->user();
+
+        if ($user->isKC()) {
+            abort_unless($beritaAcara->created_by === $user->id, 403);
+
+            if ($beritaAcara->status !== BeritaAcara::STATUS_DRAFT) {
+                return back()->withErrors(['status' => 'Hanya Berita Acara draft yang bisa dihapus.']);
+            }
+        } elseif ($user->isAM()) {
+            abort_unless($beritaAcara->area_manager_id === $user->id, 403);
+
+            if ($beritaAcara->status !== BeritaAcara::STATUS_SUBMITTED) {
+                return back()->withErrors(['status' => 'Hanya Berita Acara yang sedang diajukan yang bisa dihapus oleh Area Manager.']);
+            }
+        } else {
+            abort(403);
+        }
+
+        $beritaAcara->loadMissing('attachments');
+        foreach ($beritaAcara->attachments as $attachment) {
+            Storage::disk('public')->delete($attachment->file_path);
+        }
+        if ($beritaAcara->attachment_path) {
+            Storage::disk('public')->delete($beritaAcara->attachment_path);
+        }
+
+        $beritaAcara->delete();
+
+        return redirect()
+            ->route($user->isAM() ? 'approvals.pending' : 'berita-acara.index')
+            ->with('success', 'Berita Acara berhasil dihapus.');
+    }
+
+    /**
      * Halaman preview detail BA (read-only untuk KC/AM/Admin).
      */
     public function show(BeritaAcara $beritaAcara)
