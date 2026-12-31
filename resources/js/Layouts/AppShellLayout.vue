@@ -148,7 +148,6 @@ const navItems = computed(() => {
     const items = [
         { name: 'Dashboard', route: 'dashboard', icon: DashboardOutlined, roles: ['KC', 'AM', 'ADMIN'] },
         { name: 'Cabang Saya', route: 'kc.branches.index', icon: BankOutlined, roles: ['KC'] },
-        { name: 'Profil Saya', route: 'profile.edit', icon: UserOutlined, roles: ['KC', 'AM', 'ADMIN'] },
         {
             name: 'Pengajuan',
             key: 'submissions',
@@ -190,6 +189,7 @@ const navItems = computed(() => {
         { name: 'Template Memo', route: 'admin.templates.index', icon: AppstoreOutlined, roles: ['ADMIN'] },
         { name: 'Kelola Cabang', route: 'admin.branch-assignments.index', icon: BankOutlined, roles: ['ADMIN'] },
         { name: 'Kelola User', route: 'admin.users.index', icon: TeamOutlined, roles: ['ADMIN'] },
+        { name: 'Profil Saya', route: 'profile.edit', icon: UserOutlined, roles: ['KC', 'AM', 'ADMIN'] },
     ];
     return items.filter(item => item.roles.includes(role));
 });
