@@ -13,7 +13,8 @@ import {
     LeftOutlined,
     SafetyCertificateOutlined,
     PrinterOutlined,
-    DownloadOutlined
+    DownloadOutlined,
+    DeleteOutlined
 } from '@ant-design/icons-vue';
 
 const props = defineProps({
@@ -288,9 +289,22 @@ const formatDate = (dateString) => {
                             <a-button danger block size="large" @click="showRejectModal = true">
                                 Tolak / Minta Revisi Cabang
                             </a-button>
-                            <a-button danger type="dashed" block size="middle" @click="handleDeleteSubmitted">
-                                Hapus Surat Terkirim
-                            </a-button>
+
+                            <div class="pt-3 mt-1 border-t border-gray-100 dark:border-slate-700/60">
+                                <div class="delete-memo-wrapper">
+                                    <a-button
+                                        danger
+                                        type="text"
+                                        block
+                                        size="middle"
+                                        class="!flex !items-center !justify-center !gap-1.5"
+                                        @click="handleDeleteSubmitted"
+                                    >
+                                        <template #icon><delete-outlined /></template>
+                                        Hapus Surat Terkirim
+                                    </a-button>
+                                </div>
+                            </div>
                         </div>
                     </a-card>
 
