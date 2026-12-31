@@ -4,6 +4,7 @@ import { Head, Link, useForm } from '@inertiajs/vue3';
 import { ref, watch, computed } from 'vue';
 import { useSweetAlert } from '@/composables/useSweetAlert';
 import { preventNonDigitPaste, restrictToDigits } from '@/composables/numericInput';
+import { clearValidMemoErrors, isMemoFieldValid, isMemoValueValid } from '@/composables/memoFieldValidation';
 import { documentIndexUrl } from '@/composables/documentListNavigation';
 import { 
     PlusOutlined, 
@@ -40,7 +41,7 @@ const form = useForm({
 const selectedTemplate = ref(null);
 const attachment = ref(null);
 const autoPerihal = ref('');
-const { success } = useSweetAlert();
+const { success, error: showError } = useSweetAlert();
 
 const defaultDocumentMeta = {
     direktorat: 'Regional Branch Office',
@@ -98,9 +99,12 @@ watch(() => form.template_id, (val) => {
         form.clearErrors('template_id');
     }
     selectedTemplate.value = (props.templates || []).find(t => t.id == val) || null;
-    if (selectedTemplate.value && (!form.title || form.title === 'Lainnya')) {
-        form.title = selectedTemplate.value.name;
+    form.title = selectedTemplate.value ? selectedTemplate.value.name : '';
+    if (form.errors.title) {
+        form.clearErrors('title');
     }
+    fieldErrors.value = {};
+    attachmentRequiredError.value = '';
     const documentDefaults = selectedTemplate.value?.document_defaults || {};
     const tableColumns = columnsForOtherMemo(selectedTemplate.value);
     form.field_values = {
@@ -121,11 +125,23 @@ watch(() => form.template_id, (val) => {
 });
 
 watch(() => form.title, (title) => {
+    if (String(title || '').trim() !== '' && form.errors.title) {
+        form.clearErrors('title');
+    }
     if (!form.field_values.meta.perihal || form.field_values.meta.perihal === autoPerihal.value) {
         form.field_values.meta.perihal = title;
         autoPerihal.value = title;
     }
 });
+
+watch(() => form.field_values.items, (items) => {
+    clearValidMemoErrors({
+        form,
+        items,
+        schema: selectedTemplate.value?.field_schema,
+        fieldErrors,
+    });
+}, { deep: true });
 
 const addItem = () => {
     form.field_values.items.push({});
@@ -134,6 +150,17 @@ const addItem = () => {
 const removeItem = (index) => {
     if (form.field_values.items.length > 1) {
         form.field_values.items.splice(index, 1);
+        const remaining = {};
+        Object.entries(fieldErrors.value).forEach(([key, msg]) => {
+            const [errItemIdx, ...rest] = key.split('.');
+            const idxNum = Number(errItemIdx);
+            if (idxNum < index) {
+                remaining[key] = msg;
+            } else if (idxNum > index) {
+                remaining[`${idxNum - 1}.${rest.join('.')}`] = msg;
+            }
+        });
+        fieldErrors.value = remaining;
     }
 };
 
@@ -146,9 +173,25 @@ const addTableRow = (item, fieldKey, columns) => {
     item[fieldKey].push(emptyRow);
 };
 
-const removeTableRow = (item, fieldKey, rowIndex) => {
+const removeTableRow = (item, fieldKey, rowIndex, itemIndex) => {
     if (Array.isArray(item[fieldKey]) && item[fieldKey].length > 1) {
         item[fieldKey].splice(rowIndex, 1);
+        const prefix = `${itemIndex}.${fieldKey}.`;
+        const remaining = {};
+        Object.entries(fieldErrors.value).forEach(([key, msg]) => {
+            if (!key.startsWith(prefix)) {
+                remaining[key] = msg;
+                return;
+            }
+            const parts = key.slice(prefix.length).split('.');
+            const errRowIdx = Number(parts[0]);
+            if (errRowIdx < rowIndex) {
+                remaining[key] = msg;
+            } else if (errRowIdx > rowIndex) {
+                remaining[`${prefix}${errRowIdx - 1}.${parts.slice(1).join('.')}`] = msg;
+            }
+        });
+        fieldErrors.value = remaining;
     }
 };
 
@@ -159,12 +202,6 @@ const ensureTableRows = (item, fieldKey, columns) => {
         item[fieldKey] = [emptyRow];
     }
     return item[fieldKey];
-};
-
-const hasFieldValue = (value) => {
-    if (Array.isArray(value)) return value.some((row) => hasFieldValue(row));
-    if (value && typeof value === 'object') return Object.values(value).some((entry) => hasFieldValue(entry));
-    return value !== undefined && value !== null && String(value).trim() !== '';
 };
 
 const isCurrencyField = (field) => /nominal|biaya|anggaran|harga|pinjaman|pelunasan|pokok|rupiah|\brp\b/i.test(`${field?.key || ''} ${field?.label || ''}`);
@@ -197,6 +234,12 @@ const validateForm = () => {
 
     if (!selectedTemplate.value || isOtherTemplate.value) return true;
 
+    if (!String(form.title || '').trim()) {
+        form.setError('title', 'Judul memo wajib diisi.');
+        showError('Judul memo wajib diisi.');
+        return false;
+    }
+
     const errors = {};
     form.field_values.items.forEach((item, itemIndex) => {
         selectedTemplate.value.field_schema?.forEach((field) => {
@@ -205,8 +248,7 @@ const validateForm = () => {
                 rows.forEach((row, rowIndex) => {
                     field.columns?.forEach((col) => {
                         const val = row[col.key];
-                        const isEmpty = val === undefined || val === null || String(val).trim() === '';
-                        if (isEmpty) {
+                        if (!isMemoValueValid(val, col.type)) {
                             const key = `${itemIndex}.${field.key}.${rowIndex}.${col.key}`;
                             errors[key] = `${col.label} wajib diisi`;
                         }
@@ -214,8 +256,7 @@ const validateForm = () => {
                 });
             } else if (field.required) {
                 const val = item[field.key];
-                const isEmpty = val === undefined || val === null || String(val).trim() === '';
-                if (isEmpty) {
+                if (!isMemoValueValid(val, field.type)) {
                     const key = `${itemIndex}.${field.key}`;
                     errors[key] = `${field.label} wajib diisi`;
                 }
@@ -229,14 +270,6 @@ const validateForm = () => {
         return false;
     }
     return true;
-};
-
-const clearError = (key) => {
-    if (fieldErrors.value[key]) {
-        const updated = { ...fieldErrors.value };
-        delete updated[key];
-        fieldErrors.value = updated;
-    }
 };
 
 const fileInputRef = ref(null);
@@ -264,7 +297,10 @@ const selectAttachment = (event) => {
         return;
     }
     attachment.value = file;
-    if (attachment.value) attachmentRequiredError.value = '';
+    if (attachment.value) {
+        attachmentRequiredError.value = '';
+        if (form.errors.attachment) form.clearErrors('attachment');
+    }
 };
 
 const requireAttachmentForOther = () => {
@@ -546,15 +582,15 @@ const confirmSignature = () => {
                             <div v-for="field in selectedTemplate.field_schema" :key="field.key" class="mb-4">
                                 <a-form-item 
                                     :label="field.label" 
-                                    :required="field.required"
+                                    :required="field.required && !isMemoFieldValid(item, field)"
                                     :validateStatus="fieldErrors[`${itemIndex}.${field.key}`] || form.errors['field_values.items.' + itemIndex + '.' + field.key] ? 'error' : ''"
                                     :help="fieldErrors[`${itemIndex}.${field.key}`] || form.errors['field_values.items.' + itemIndex + '.' + field.key]"
                                     class="mb-0"
                                 >
-                                    <a-input v-if="field.type === 'text'" v-model:value="item[field.key]" @change="clearError(`${itemIndex}.${field.key}`)" />
-                                    <a-input-number v-else-if="field.type === 'number'" v-model:value="item[field.key]" :precision="0" :formatter="value => formatNumberInput(value, isCurrencyField(field))" :parser="parseIntegerInput" @keydown="restrictToDigits" @paste="preventNonDigitPaste" @change="clearError(`${itemIndex}.${field.key}`)" class="w-full" />
-                                    <a-input v-else-if="field.type === 'date'" type="date" v-model:value="item[field.key]" @change="clearError(`${itemIndex}.${field.key}`)" />
-                                    <a-textarea v-else-if="field.type === 'textarea'" v-model:value="item[field.key]" :rows="4" @change="clearError(`${itemIndex}.${field.key}`)" />
+                                    <a-input v-if="field.type === 'text'" v-model:value="item[field.key]" />
+                                    <a-input-number v-else-if="field.type === 'number'" v-model:value="item[field.key]" :precision="0" :formatter="value => formatNumberInput(value, isCurrencyField(field))" :parser="parseIntegerInput" @keydown="restrictToDigits" @paste="preventNonDigitPaste" class="w-full" />
+                                    <a-input v-else-if="field.type === 'date'" type="date" v-model:value="item[field.key]" />
+                                    <a-textarea v-else-if="field.type === 'textarea'" v-model:value="item[field.key]" :rows="4" />
                                     
                                     <!-- Table field: multiple sub-rows (e.g. area + qty) -->
                                     <div v-else-if="field.type === 'table'" class="mt-2 space-y-3">
@@ -571,7 +607,6 @@ const confirmSignature = () => {
                                                         :status="fieldErrors[`${itemIndex}.${field.key}.${subIndex}.${col.key}`] ? 'error' : ''"
                                                         @keydown="restrictToDigits"
                                                         @paste="preventNonDigitPaste"
-                                                        @change="clearError(`${itemIndex}.${field.key}.${subIndex}.${col.key}`)"
                                                         class="w-full"
                                                     />
                                                     <a-input
@@ -579,27 +614,24 @@ const confirmSignature = () => {
                                                         v-model:value="subRow[col.key]"
                                                         type="date"
                                                         :status="fieldErrors[`${itemIndex}.${field.key}.${subIndex}.${col.key}`] ? 'error' : ''"
-                                                        @change="clearError(`${itemIndex}.${field.key}.${subIndex}.${col.key}`)"
                                                     />
                                                     <a-textarea
                                                         v-else-if="col.type === 'textarea'"
                                                         v-model:value="subRow[col.key]"
                                                         :rows="3"
                                                         :status="fieldErrors[`${itemIndex}.${field.key}.${subIndex}.${col.key}`] ? 'error' : ''"
-                                                        @change="clearError(`${itemIndex}.${field.key}.${subIndex}.${col.key}`)"
                                                     />
                                                     <a-input
                                                         v-else
                                                         v-model:value="subRow[col.key]"
                                                         :status="fieldErrors[`${itemIndex}.${field.key}.${subIndex}.${col.key}`] ? 'error' : ''"
-                                                        @change="clearError(`${itemIndex}.${field.key}.${subIndex}.${col.key}`)"
                                                     />
                                                     <div v-if="fieldErrors[`${itemIndex}.${field.key}.${subIndex}.${col.key}`]" class="text-red-500 text-xs mt-1">
                                                         {{ fieldErrors[`${itemIndex}.${field.key}.${subIndex}.${col.key}`] }}
                                                     </div>
                                                 </a-col>
                                             </a-row>
-                                            <a-button v-if="item[field.key].length > 1" type="text" danger class="mt-5" @click="removeTableRow(item, field.key, subIndex)">
+                                            <a-button v-if="item[field.key].length > 1" type="text" danger class="mt-5" @click="removeTableRow(item, field.key, subIndex, itemIndex)">
                                                 <delete-outlined />
                                             </a-button>
                                         </div>

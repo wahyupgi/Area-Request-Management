@@ -4,6 +4,7 @@ import { Head, Link, useForm, router } from '@inertiajs/vue3';
 import { onMounted, ref, watch } from 'vue';
 import { useSweetAlert } from '@/composables/useSweetAlert';
 import { preventNonDigitPaste, restrictToDigits } from '@/composables/numericInput';
+import { clearValidMemoErrors, isMemoFieldValid } from '@/composables/memoFieldValidation';
 import { signatureSrc } from '@/composables/signatureLayout';
 import { documentIndexUrl } from '@/composables/documentListNavigation';
 import {
@@ -71,11 +72,22 @@ const autoPerihal = ref(props.memo.field_values?.meta?.perihal || props.memo.tit
 const { confirm, success, error: showError } = useSweetAlert();
 
 watch(() => form.title, (title) => {
+    if (String(title || '').trim() !== '' && form.errors.title) {
+        form.clearErrors('title');
+    }
     if (!form.field_values.meta.perihal || form.field_values.meta.perihal === autoPerihal.value) {
         form.field_values.meta.perihal = title;
         autoPerihal.value = title;
     }
 });
+
+watch(() => form.field_values.items, (items) => {
+    clearValidMemoErrors({
+        form,
+        items,
+        schema: props.memo.template?.field_schema,
+    });
+}, { deep: true });
 
 const save = () => {
     form.put(route('memos.update', props.memo.id), {
@@ -88,11 +100,6 @@ const removeItem = (index) => { if (form.field_values.items.length > 1) { form.f
 const addTableRow = (item, fieldKey, columns) => { if (!Array.isArray(item[fieldKey])) { item[fieldKey] = []; } const emptyRow = {}; columns.forEach(col => { emptyRow[col.key] = ''; }); item[fieldKey].push(emptyRow); };
 const removeTableRow = (item, fieldKey, rowIndex) => { if (Array.isArray(item[fieldKey]) && item[fieldKey].length > 1) { item[fieldKey].splice(rowIndex, 1); } };
 const ensureTableRows = (item, fieldKey, columns) => { if (!Array.isArray(item[fieldKey]) || item[fieldKey].length === 0) { const emptyRow = {}; columns.forEach(col => { emptyRow[col.key] = ''; }); item[fieldKey] = [emptyRow]; } return item[fieldKey]; };
-const hasFieldValue = (value) => {
-    if (Array.isArray(value)) return value.some((row) => hasFieldValue(row));
-    if (value && typeof value === 'object') return Object.values(value).some((entry) => hasFieldValue(entry));
-    return value !== undefined && value !== null && String(value).trim() !== '';
-};
 
 const isCurrencyField = (field) => /nominal|biaya|anggaran|harga|pinjaman|pelunasan|pokok|rupiah|\brp\b/i.test(`${field?.key || ''} ${field?.label || ''}`);
 const formatNumberInput = (value, currency = false) => {
@@ -454,7 +461,7 @@ const deleteMemo = async () => {
                                 <div v-for="field in memo.template.field_schema" :key="field.key" class="mb-4">
                                     <a-form-item 
                                         :label="field.label" 
-                                        :required="field.required && !hasFieldValue(item[field.key])"
+                                        :required="field.required && !isMemoFieldValid(item, field)"
                                         :validateStatus="form.errors['field_values.items.' + itemIndex + '.' + field.key] ? 'error' : ''"
                                         :help="form.errors['field_values.items.' + itemIndex + '.' + field.key]"
                                         class="mb-0"
