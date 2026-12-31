@@ -707,7 +707,8 @@ html.theme-light .ant-layout-header {
 .ant-layout-content::-webkit-scrollbar-thumb:hover {
     background: rgba(148, 163, 184, 0.7);
 }
-.ant-menu-item {
+.ant-menu-item,
+.ant-menu-submenu-title {
     border-radius: 8px !important;
     margin: 4px 8px !important;
     width: calc(100% - 16px) !important;
@@ -717,7 +718,6 @@ html.theme-light .ant-layout-header {
 .ant-menu-submenu-title {
     font-family: inherit !important;
     font-size: 14px !important;
-    font-weight: 600 !important;
 }
 
 .ant-menu-submenu-title .ant-menu-title-content {

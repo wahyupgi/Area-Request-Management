@@ -29,6 +29,7 @@
 .ant-btn .ant-btn-icon,
 .ant-btn > span > .anticon,
 .ant-menu-item .anticon,
+.ant-menu-submenu-title .anticon,
 .ant-dropdown-menu-item .anticon {
     display: inline-flex !important;
     align-items: center !important;
