@@ -318,7 +318,7 @@ class BeritaAcaraController extends Controller
     }
 
     /**
-     * Hapus Berita Acara (KC: draft saja, AM: status submitted saja).
+     * Hapus Berita Acara (KC: draft saja, AM: submitted saja, ADMIN: approved saja).
      */
     public function destroy(BeritaAcara $beritaAcara)
     {
@@ -336,6 +336,10 @@ class BeritaAcaraController extends Controller
             if ($beritaAcara->status !== BeritaAcara::STATUS_SUBMITTED) {
                 return back()->withErrors(['status' => 'Hanya Berita Acara yang sedang diajukan yang bisa dihapus oleh Area Manager.']);
             }
+        } elseif ($user->isAdmin()) {
+            if ($beritaAcara->status !== BeritaAcara::STATUS_APPROVED) {
+                return back()->withErrors(['status' => 'Hanya Berita Acara yang sudah disetujui yang bisa dihapus oleh Admin.']);
+            }
         } else {
             abort(403);
         }
@@ -350,8 +354,14 @@ class BeritaAcaraController extends Controller
 
         $beritaAcara->delete();
 
+        $redirectRoute = match (true) {
+            $user->isAdmin() => 'dashboard',
+            $user->isAM() => 'approvals.pending',
+            default => 'berita-acara.index',
+        };
+
         return redirect()
-            ->route($user->isAM() ? 'approvals.pending' : 'berita-acara.index')
+            ->route($redirectRoute)
             ->with('success', 'Berita Acara berhasil dihapus.');
     }
 

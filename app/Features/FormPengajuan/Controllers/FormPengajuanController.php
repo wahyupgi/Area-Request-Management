@@ -435,6 +435,10 @@ class FormPengajuanController extends Controller
             if ($formPengajuan->status !== FormPengajuan::STATUS_SUBMITTED) {
                 return back()->withErrors(['status' => 'Hanya Form Pengajuan yang sedang diajukan yang bisa dihapus oleh Area Manager.']);
             }
+        } elseif ($user->isAdmin()) {
+            if ($formPengajuan->status !== FormPengajuan::STATUS_APPROVED) {
+                return back()->withErrors(['status' => 'Hanya Form Pengajuan yang sudah disetujui yang bisa dihapus oleh Admin.']);
+            }
         } else {
             abort(403);
         }
@@ -449,8 +453,14 @@ class FormPengajuanController extends Controller
 
         $formPengajuan->delete();
 
+        $redirectRoute = match (true) {
+            $user->isAdmin() => 'dashboard',
+            $user->isAM() => 'approvals.pending',
+            default => 'form-pengajuan.index',
+        };
+
         return redirect()
-            ->route($user->isAM() ? 'approvals.pending' : 'form-pengajuan.index')
+            ->route($redirectRoute)
             ->with('success', 'Form Pengajuan berhasil dihapus.');
     }
 

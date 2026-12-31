@@ -15,8 +15,8 @@ Route::middleware('role:KC')->group(function () {
     Route::delete('/memos/{memo}/attachments/{attachment}', [MemoController::class, 'deleteAttachment'])->name('memos.attachments.delete');
 });
 
-// KC (draft) & AM (submitted) can delete a memo
-Route::middleware('role:KC,AM')->group(function () {
+// KC (draft), AM (submitted), & ADMIN (approved) can delete a memo
+Route::middleware('role:KC,AM,ADMIN')->group(function () {
     Route::delete('/memos/{memo}', [MemoController::class, 'destroy'])->name('memos.destroy');
 });
 

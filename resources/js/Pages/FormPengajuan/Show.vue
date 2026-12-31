@@ -3,17 +3,19 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import FormPengajuanDocument from '@/Components/FormPengajuanDocument.vue';
 import DocumentPreview from '@/Components/DocumentPreview.vue';
 import MemoAttachments from '@/Components/MemoAttachments.vue';
-import { Head, Link, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { escapeHtml } from '@/utils/sanitize';
 import { signatureSrc } from '@/composables/signatureLayout';
 import { approvalPendingUrl } from '@/composables/approvalNavigation';
 import { documentIndexUrl } from '@/composables/documentListNavigation';
+import { useSweetAlert } from '@/composables/useSweetAlert';
 import { computed } from 'vue';
 import {
     LeftOutlined,
     PrinterOutlined,
     DownloadOutlined,
     EditOutlined,
+    DeleteOutlined,
     PaperClipOutlined,
     CheckCircleOutlined,
     CloseCircleOutlined,
@@ -21,6 +23,17 @@ import {
 
 const props = defineProps({ formPengajuan: Object });
 const user = usePage().props.auth.user;
+const { confirm } = useSweetAlert();
+
+const deleteApprovedForm = async () => {
+    if (await confirm(
+        'Hapus Form Pengajuan ini?',
+        `Form Pengajuan yang sudah disetujui (${props.formPengajuan.code || props.formPengajuan.title || ''}) akan dihapus permanen dan tidak dapat dikembalikan.`,
+        'Hapus'
+    )) {
+        router.delete(route('form-pengajuan.destroy', props.formPengajuan.id));
+    }
+};
 
 const isOtherTemplate = computed(() => props.formPengajuan?.template === 'form_pengajuan_lainnya');
 
@@ -276,6 +289,14 @@ const approvalTimeline = computed(() => {
                                     Edit & Perbaiki Form
                                 </a-button>
                             </Link>
+                        </div>
+
+                        <!-- Hapus jika sudah disetujui (Admin) -->
+                        <div v-if="user?.role === 'ADMIN' && formPengajuan.status === 'approved'" class="mt-4 pt-3 border-t border-gray-200">
+                            <a-button danger block @click="deleteApprovedForm">
+                                <template #icon><delete-outlined /></template>
+                                Hapus Form Disetujui
+                            </a-button>
                         </div>
                     </a-card>
 

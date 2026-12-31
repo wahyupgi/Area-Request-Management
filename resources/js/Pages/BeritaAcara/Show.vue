@@ -3,17 +3,19 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import BeritaAcaraDocument from '@/Components/BeritaAcaraDocument.vue';
 import DocumentPreview from '@/Components/DocumentPreview.vue';
 import MemoAttachments from '@/Components/MemoAttachments.vue';
-import { Head, Link, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { escapeHtml } from '@/utils/sanitize';
 import { signatureSrc } from '@/composables/signatureLayout';
 import { approvalPendingUrl } from '@/composables/approvalNavigation';
 import { documentIndexUrl } from '@/composables/documentListNavigation';
+import { useSweetAlert } from '@/composables/useSweetAlert';
 import {
     LeftOutlined,
     PrinterOutlined,
     DownloadOutlined,
     EditOutlined,
+    DeleteOutlined,
     PaperClipOutlined,
     CheckCircleOutlined,
     CloseCircleOutlined,
@@ -21,6 +23,17 @@ import {
 
 const props = defineProps({ beritaAcara: Object });
 const user = usePage().props.auth.user;
+const { confirm } = useSweetAlert();
+
+const deleteApprovedBa = async () => {
+    if (await confirm(
+        'Hapus Berita Acara ini?',
+        `Berita Acara yang sudah disetujui (${props.beritaAcara.code || props.beritaAcara.title || ''}) akan dihapus permanen dan tidak dapat dikembalikan.`,
+        'Hapus'
+    )) {
+        router.delete(route('berita-acara.destroy', props.beritaAcara.id));
+    }
+};
 
 const isOtherTemplate = computed(() => ['lainnya', 'Berita Acara Lainnya'].includes(props.beritaAcara.meta?.template));
 
@@ -299,6 +312,14 @@ const approvalTimeline = computed(() => {
                                     Edit & Perbaiki Berita Acara
                                 </a-button>
                             </Link>
+                        </div>
+
+                        <!-- Hapus jika sudah disetujui (Admin) -->
+                        <div v-if="user?.role === 'ADMIN' && beritaAcara.status === 'approved'" class="mt-4 pt-3 border-t border-gray-200">
+                            <a-button danger block @click="deleteApprovedBa">
+                                <template #icon><delete-outlined /></template>
+                                Hapus Berita Acara Disetujui
+                            </a-button>
                         </div>
                     </a-card>
 

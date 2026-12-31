@@ -14,7 +14,7 @@ Route::prefix('berita-acara')->name('berita-acara.')->group(function () {
     Route::post('/{beritaAcara}/submit',                     [BeritaAcaraController::class, 'submit'])->name('submit');
     Route::post('/{beritaAcara}/attachments',                [BeritaAcaraController::class, 'uploadAttachment'])->name('attachments.upload');
     Route::delete('/{beritaAcara}/attachments/{attachment}', [BeritaAcaraController::class, 'deleteAttachment'])->name('attachments.destroy');
-    Route::delete('/{beritaAcara}',                          [BeritaAcaraController::class, 'destroy'])->middleware('role:KC,AM')->name('destroy');
+    Route::delete('/{beritaAcara}',                          [BeritaAcaraController::class, 'destroy'])->middleware('role:KC,AM,ADMIN')->name('destroy');
 });
 
 Route::middleware('role:KC')->prefix('form-pengajuan')->name('form-pengajuan.')->group(function () {
@@ -29,6 +29,6 @@ Route::middleware('role:KC')->prefix('form-pengajuan')->name('form-pengajuan.')-
     Route::delete('/{formPengajuan}/attachments/{attachment}',  [FormPengajuanController::class, 'deleteAttachment'])->name('attachments.destroy');
 });
 
-Route::middleware('role:KC,AM')->prefix('form-pengajuan')->name('form-pengajuan.')->group(function () {
+Route::middleware('role:KC,AM,ADMIN')->prefix('form-pengajuan')->name('form-pengajuan.')->group(function () {
     Route::delete('/{formPengajuan}', [FormPengajuanController::class, 'destroy'])->name('destroy');
 });

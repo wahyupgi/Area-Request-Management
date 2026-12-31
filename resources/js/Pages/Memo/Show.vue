@@ -3,17 +3,19 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import MemoDocument from '@/Components/MemoDocument.vue';
 import DocumentPreview from '@/Components/DocumentPreview.vue';
 import MemoAttachments from '@/Components/MemoAttachments.vue';
-import { Head, Link, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { escapeHtml } from '@/utils/sanitize';
 import { signatureSrc } from '@/composables/signatureLayout';
 import { approvalPendingUrl } from '@/composables/approvalNavigation';
 import { documentIndexUrl } from '@/composables/documentListNavigation';
+import { useSweetAlert } from '@/composables/useSweetAlert';
 import {
     LeftOutlined,
     PrinterOutlined,
     DownloadOutlined,
     EditOutlined,
+    DeleteOutlined,
     PaperClipOutlined,
     CheckCircleOutlined,
     CloseCircleOutlined
@@ -21,6 +23,17 @@ import {
 
 const props = defineProps({ memo: Object });
 const user = usePage().props.auth.user;
+const { confirm } = useSweetAlert();
+
+const deleteApprovedMemo = async () => {
+    if (await confirm(
+        'Hapus Memo ini?',
+        `Memo yang sudah disetujui (${props.memo.code || props.memo.title || ''}) akan dihapus permanen dan tidak dapat dikembalikan.`,
+        'Hapus'
+    )) {
+        router.delete(route('memos.destroy', props.memo.id));
+    }
+};
 
 // Template "Lainnya" hanya upload file — tampilkan file langsung, bukan format dokumen
 const isOtherTemplate = computed(() => props.memo?.template?.name === 'Lainnya');
@@ -239,6 +252,14 @@ const printMemo = () => {
                                     Edit & Perbaiki Memo
                                 </a-button>
                             </Link>
+                        </div>
+
+                        <!-- Action delete approved for Admin -->
+                        <div v-if="user?.role === 'ADMIN' && memo.status === 'approved'" class="mt-4 pt-3 border-t border-gray-200">
+                            <a-button danger block @click="deleteApprovedMemo">
+                                <template #icon><delete-outlined /></template>
+                                Hapus Memo Disetujui
+                            </a-button>
                         </div>
                     </a-card>
 

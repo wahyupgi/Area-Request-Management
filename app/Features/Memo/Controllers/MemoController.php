@@ -259,7 +259,7 @@ class MemoController extends Controller
     }
 
     /**
-     * Delete memo (KC: draft only, AM: submitted only).
+     * Delete memo (KC: draft only, AM: submitted only, ADMIN: approved only).
      */
     public function destroy(Memo $memo)
     {
@@ -281,14 +281,24 @@ class MemoController extends Controller
             if ($memo->status !== 'submitted') {
                 return back()->withErrors(['status' => 'Hanya memo yang sedang diajukan yang bisa dihapus oleh Area Manager.']);
             }
+        } elseif ($user->isAdmin()) {
+            if ($memo->status !== Memo::STATUS_APPROVED) {
+                return back()->withErrors(['status' => 'Hanya memo yang sudah disetujui yang bisa dihapus oleh Admin.']);
+            }
         } else {
             abort(403);
         }
 
         $this->service->deleteMemo($memo);
 
+        $redirectRoute = match (true) {
+            $user->isAdmin() => 'dashboard',
+            $user->isAM() => 'approvals.pending',
+            default => 'memos.index',
+        };
+
         return redirect()
-            ->route($user->isAM() ? 'approvals.pending' : 'memos.index')
+            ->route($redirectRoute)
             ->with('success', 'Memo berhasil dihapus.');
     }
     /**

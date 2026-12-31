@@ -15,4 +15,12 @@ class MemoObserver
     {
         SyncMemoToCsv::dispatch();
     }
+
+    /**
+     * Handle the Memo "deleted" event.
+     */
+    public function deleted(Memo $memo): void
+    {
+        SyncMemoToCsv::dispatch();
+    }
 }
