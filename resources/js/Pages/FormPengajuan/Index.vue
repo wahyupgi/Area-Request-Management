@@ -1,14 +1,18 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
+import { getDocumentStatusFromUrl, saveDocumentStatus } from '@/composables/documentListNavigation';
 import { PlusOutlined, EditOutlined, FileTextOutlined } from '@ant-design/icons-vue';
 
 const props = defineProps({ items: { type: Array, default: () => [] } });
-const statusFilter = ref('');
+const statusFilter = ref(getDocumentStatusFromUrl() ?? '');
+saveDocumentStatus('form-pengajuan', statusFilter.value, { syncUrl: true });
+watch(statusFilter, (status) => saveDocumentStatus('form-pengajuan', status, { syncUrl: true }));
 const templateLabels = {
     form_permohonan_pinjaman: 'Form Permohonan Pinjaman (FPP)',
     form_ijin_tidak_masuk_kerja: 'Form Ijin Tidak Masuk Kerja (FITMK)',
+    form_pengajuan_lainnya: 'Form Pengajuan Lainnya',
 };
 const filteredItems = computed(() => statusFilter.value
     ? props.items.filter((item) => item.status === statusFilter.value)

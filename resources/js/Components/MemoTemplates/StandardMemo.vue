@@ -362,8 +362,8 @@ const signatureGridStyle = computed(() => {
             <div class="h-14 w-full flex items-end justify-center relative">
                 <img v-if="slot.user?.digital_signature?.signature_image" :src="signatureSrc(slot.user.digital_signature.signature_image)" :alt="slot.label" @error="handleImgError" class="h-12 object-contain absolute bottom-0" />
             </div>
-            <p class="w-full whitespace-nowrap text-[10px] mt-2 text-black leading-tight">{{ displayName(slot) }}</p>
-            <p class="w-full font-bold text-gray-800 leading-tight mt-0.5">
+            <p class="w-full whitespace-nowrap text-[10px] mt-2 mb-0 text-black leading-tight">{{ displayName(slot) }}</p>
+            <p class="w-full font-bold text-gray-800 leading-tight mt-0.5 mb-0">
                 <span v-for="(line, roleIndex) in roleLines(slot.role === 'Manager' ? areaManagerRole : slot.role)" :key="roleIndex" class="block whitespace-nowrap">{{ line }}</span>
             </p>
         </div>
@@ -375,8 +375,8 @@ const signatureGridStyle = computed(() => {
             <div class="h-16 w-full flex items-end justify-center relative">
                 <img v-if="memo.creator?.digital_signature?.signature_image" :src="signatureSrc(memo.creator.digital_signature.signature_image)" alt="Tanda Tangan KC" @error="handleImgError" class="h-14 object-contain absolute bottom-0" />
             </div>
-            <p class="w-full whitespace-nowrap mt-2 text-black leading-tight">{{ memo.creator?.name }}</p>
-            <p class="w-full whitespace-normal break-words [overflow-wrap:anywhere] font-bold text-gray-800 leading-tight mt-0.5">Kepala Cabang</p>
+            <p class="w-full whitespace-nowrap mt-2 mb-0 text-black leading-tight">{{ memo.creator?.name }}</p>
+            <p class="w-full whitespace-normal break-words [overflow-wrap:anywhere] font-bold text-gray-800 leading-tight mt-0.5 mb-0">Kepala Cabang</p>
         </div>
         <div class="flex min-w-0 flex-col items-center text-center">
             <p class="mb-1">Disetujui Oleh,</p>
@@ -386,8 +386,8 @@ const signatureGridStyle = computed(() => {
                     <img v-else-if="memo.area_manager?.digital_signature?.signature_image" :src="signatureSrc(memo.area_manager.digital_signature.signature_image)" alt="Tanda Tangan AM" @error="handleImgError" class="h-14 object-contain absolute bottom-0" />
                 </template>
             </div>
-            <p class="w-full whitespace-nowrap mt-2 text-black leading-tight">{{ memo.area_manager?.name || areaManagerRole }}</p>
-            <p class="w-full whitespace-normal break-words [overflow-wrap:anywhere] font-bold text-gray-800 leading-tight mt-0.5">{{ areaManagerRole }}</p>
+            <p class="w-full whitespace-nowrap mt-2 mb-0 text-black leading-tight">{{ memo.area_manager?.name || areaManagerRole }}</p>
+            <p class="w-full whitespace-normal break-words [overflow-wrap:anywhere] font-bold text-gray-800 leading-tight mt-0.5 mb-0">{{ areaManagerRole }}</p>
         </div>
     </div>
 </template>

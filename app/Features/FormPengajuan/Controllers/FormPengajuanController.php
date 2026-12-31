@@ -42,11 +42,16 @@ class FormPengajuanController extends Controller
         $template = match ($template) {
             'Form Permohonan Pinjaman (FPP)' => 'form_permohonan_pinjaman',
             'Form Ijin Tidak Masuk Kerja (FITMK)' => 'form_ijin_tidak_masuk_kerja',
+            'Form Pengajuan Lainnya' => 'form_pengajuan_lainnya',
             default => $template,
         };
+        if (empty($request->input('title')) && $template === 'form_pengajuan_lainnya') {
+            $request->merge(['title' => 'Form Pengajuan Lainnya']);
+        }
         $request->merge(['template' => $template]);
         $isSubmit = $request->boolean('submit');
-        $required = Rule::requiredIf($isSubmit);
+        $isOtherTemplate = $template === 'form_pengajuan_lainnya';
+        $required = Rule::requiredIf($isSubmit && !$isOtherTemplate);
         $requiredForLoan = Rule::requiredIf($isSubmit && $template === 'form_permohonan_pinjaman');
         $requiredForLeave = Rule::requiredIf($isSubmit && $template === 'form_ijin_tidak_masuk_kerja');
         $requiredForOtherLeave = Rule::requiredIf(
@@ -80,11 +85,23 @@ class FormPengajuanController extends Controller
             'meta.request_data.substitute' => 'nullable|string|max:255',
             'meta.request_data.substitute_position' => 'nullable|string|max:255',
             'meta.request_data.phone' => 'nullable|string|max:100',
-            'attachments' => 'nullable|array|max:3',
+            'attachments' => [
+                $isOtherTemplate ? 'required' : 'nullable',
+                'array',
+                $isOtherTemplate ? 'min:1' : 'nullable',
+                'max:3',
+            ],
             'attachments.*' => 'file|mimes:pdf|max:10240',
             'signature_image' => ['nullable', 'file', 'image', 'mimes:png,jpg,jpeg', 'max:2048'],
             'submit' => 'required|boolean',
             'title' => 'required|string|max:500',
+        ], [
+            'attachments.required' => 'Lampiran berkas Form Pengajuan (PDF) wajib diunggah.',
+            'attachments.min' => 'Lampiran berkas Form Pengajuan (PDF) wajib diunggah minimal 1 berkas.',
+            'attachments.max' => 'Maksimal 3 lampiran berkas.',
+            'attachments.*.file' => 'File lampiran tidak valid.',
+            'attachments.*.mimes' => 'Format file lampiran harus berupa PDF.',
+            'attachments.*.max' => 'Ukuran masing-masing file lampiran maksimal 10 MB.',
         ]);
 
         if ($isSubmit && !$user->digitalSignature) {
@@ -290,7 +307,7 @@ class FormPengajuanController extends Controller
             403
         );
 
-        $formPengajuan->load(['branch.area', 'creator.digitalSignature', 'areaManager.digitalSignature', 'attachments']);
+        $formPengajuan->load(['branch.area', 'creator.digitalSignature', 'areaManager.digitalSignature', 'approver.digitalSignature', 'attachments']);
 
         return Inertia::render('FormPengajuan/Show', [
             'formPengajuan' => $formPengajuan,
@@ -366,11 +383,36 @@ class FormPengajuanController extends Controller
         return redirect()->route('approvals.pending')->with('success', 'Form Pengajuan berhasil ditolak.');
     }
 
+    public function uploadAttachment(Request $request, FormPengajuan $formPengajuan)
+    {
+        $user = auth()->user();
+        abort_unless($formPengajuan->created_by === $user->id, 403);
+
+        if (!in_array($formPengajuan->status, [FormPengajuan::STATUS_DRAFT, FormPengajuan::STATUS_REJECTED])) {
+            return back()->withErrors(['status' => 'Tidak bisa menambah lampiran pada Form Pengajuan yang sudah dikirim.']);
+        }
+
+        if ($formPengajuan->attachments()->count() >= 3) {
+            return back()->withErrors(['file' => 'Form Pengajuan maksimal memiliki 3 lampiran.']);
+        }
+
+        $request->validate(['file' => 'required|file|mimes:pdf|max:10240']);
+        $file = $request->file('file');
+        $path = $file->store('form-pengajuan-attachments/' . $formPengajuan->id, 'public');
+
+        $formPengajuan->attachments()->create([
+            'file_path'     => $path,
+            'original_name' => $file->getClientOriginalName(),
+        ]);
+
+        return back()->with('success', 'Lampiran berhasil diupload.');
+    }
+
     public function deleteAttachment(FormPengajuan $formPengajuan, FormPengajuanAttachment $attachment)
     {
         abort_unless($attachment->form_pengajuan_id === $formPengajuan->id, 404);
         abort_unless($formPengajuan->created_by === auth()->id(), 403);
-        abort_unless($formPengajuan->status === FormPengajuan::STATUS_DRAFT, 403);
+        abort_unless(in_array($formPengajuan->status, [FormPengajuan::STATUS_DRAFT, FormPengajuan::STATUS_REJECTED]), 403);
 
         Storage::disk('public')->delete($attachment->file_path);
         $attachment->delete();

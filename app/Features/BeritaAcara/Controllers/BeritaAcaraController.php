@@ -331,7 +331,7 @@ class BeritaAcaraController extends Controller
             403
         );
 
-        $beritaAcara->load(['branch.area', 'creator.digitalSignature', 'areaManager', 'attachments']);
+        $beritaAcara->load(['branch.area', 'creator.digitalSignature', 'areaManager.digitalSignature', 'attachments']);
 
         return Inertia::render('BeritaAcara/Show', [
             'beritaAcara' => $beritaAcara,

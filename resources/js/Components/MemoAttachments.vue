@@ -40,6 +40,7 @@ const props = defineProps({
     deleteRouteName: { type: String, default: '' },
     documentId: { type: Number, default: null },
     canDelete: { type: Boolean, default: false },
+    showDownload: { type: Boolean, default: true },
 });
 
 const docxContainers = {};
@@ -229,8 +230,8 @@ onBeforeUnmount(() => {
             class="memo-print-attachment first:mt-0 mt-6 w-full bg-white p-4 shadow-md print:mt-0 print:min-h-0 print:p-0 print:shadow-none"
         >
             <p v-if="subject" class="mb-2 text-center text-xs font-medium print:hidden">Perihal: {{ subject }}</p>
-            <div class="mb-3 flex justify-end gap-3 text-sm print:hidden">
-                <a :href="attachmentUrl(attachment)" :download="attachment.original_name || undefined" class="text-blue-600 hover:underline">
+            <div v-if="showDownload || (canDelete && !attachment.legacy && deleteRouteName)" class="mb-3 flex justify-end gap-3 text-sm print:hidden">
+                <a v-if="showDownload" :href="attachmentUrl(attachment)" :download="attachment.original_name || undefined" class="text-blue-600 hover:underline">
                     Unduh lampiran
                 </a>
                 <a-button

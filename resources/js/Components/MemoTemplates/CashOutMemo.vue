@@ -121,8 +121,8 @@ const handleImgError = (event) => {
             <div class="h-16 w-full flex items-end justify-center relative">
                 <img v-if="slot.signature" :src="signatureSrc(slot.signature)" :alt="slot.label" @error="handleImgError" class="h-14 object-contain absolute bottom-0" />
             </div>
-            <p class="w-full whitespace-nowrap mt-2 text-black leading-tight">{{ slot.name }}</p>
-            <p class="w-full whitespace-normal break-words [overflow-wrap:anywhere] font-bold text-gray-800 leading-tight mt-0.5">{{ slot.role }}</p>
+            <p class="w-full whitespace-nowrap mt-2 mb-0 text-black leading-tight">{{ slot.name }}</p>
+            <p class="w-full whitespace-normal break-words [overflow-wrap:anywhere] font-bold text-gray-800 leading-tight mt-0.5 mb-0">{{ slot.role }}</p>
         </div>
     </div>
 

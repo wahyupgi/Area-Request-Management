@@ -5,11 +5,15 @@ import DocumentPreview from '@/Components/DocumentPreview.vue';
 import MemoAttachments from '@/Components/MemoAttachments.vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { escapeHtml } from '@/utils/sanitize';
+import { signatureSrc } from '@/composables/signatureLayout';
 import { approvalPendingUrl } from '@/composables/approvalNavigation';
+import { documentIndexUrl } from '@/composables/documentListNavigation';
 import { computed } from 'vue';
 import {
     LeftOutlined,
     PrinterOutlined,
+    DownloadOutlined,
+    EditOutlined,
     PaperClipOutlined,
     CheckCircleOutlined,
     CloseCircleOutlined,
@@ -18,15 +22,18 @@ import {
 const props = defineProps({ formPengajuan: Object });
 const user = usePage().props.auth.user;
 
+const isOtherTemplate = computed(() => props.formPengajuan?.template === 'form_pengajuan_lainnya');
+
 const backRoute = computed(() => {
     if (user?.role === 'AM') return approvalPendingUrl(route);
     if (user?.role === 'ADMIN') return route('dashboard');
-    return route('form-pengajuan.index');
+    return documentIndexUrl(route, 'form-pengajuan');
 });
 
 const templateLabels = {
     form_permohonan_pinjaman:    'Form Permohonan Pinjaman (FPP)',
     form_ijin_tidak_masuk_kerja: 'Form Ijin Tidak Masuk Kerja (FITMK)',
+    form_pengajuan_lainnya:      'Form Pengajuan Lainnya',
 };
 
 const statusConfig = {
@@ -82,14 +89,50 @@ const printableHtml = (element) => {
     return clone.outerHTML;
 };
 
-const printDocument = () => {
+const waitForAttachments = () => new Promise((resolve) => {
+    const startedAt = Date.now();
+    const check = () => {
+        const isReady = !window.document.querySelector('[data-attachment-loading]');
+        if (isReady || Date.now() - startedAt > 6000) {
+            resolve();
+            return;
+        }
+        window.setTimeout(check, 100);
+    };
+    check();
+});
+
+const downloadDocument = () => {
+    if (isOtherTemplate.value && attachments.length > 0) {
+        const first = attachments[0];
+        const url = first.preview_path ? ('/storage/' + first.preview_path) : attachmentUrl(first);
+        const link = window.document.createElement('a');
+        link.href = url;
+        link.download = first.original_name || `${printFileName()}.${first.file_path?.split('.').pop() || 'pdf'}`;
+        link.target = '_blank';
+        window.document.body.appendChild(link);
+        link.click();
+        link.remove();
+        return;
+    }
+    printDocument();
+};
+
+const printDocument = async () => {
+    await waitForAttachments();
+
+    const docEl    = isOtherTemplate.value ? '' : printableHtml(window.document.querySelector('#printable-fp'));
+    const attachEl = printableHtml(window.document.querySelector('.memo-print-attachments'));
+    if (!docEl && !attachEl) {
+        window.print();
+        return;
+    }
+
     const printWindow = window.open('', '_blank');
     if (!printWindow) return;
 
-    const docEl    = printableHtml(document.querySelector('#printable-fp'));
-    const attachEl = printableHtml(document.querySelector('.memo-print-attachments'));
-    const stylesheetUrls = Array.from(document.querySelectorAll('link[rel="stylesheet"]')).map(l => l.href);
-    const activeStyles   = Array.from(document.querySelectorAll('style')).map(s => s.textContent).join('\n');
+    const stylesheetUrls = Array.from(window.document.querySelectorAll('link[rel="stylesheet"]')).map(l => l.href);
+    const activeStyles   = Array.from(window.document.querySelectorAll('style')).map(s => s.textContent).join('\n');
 
     Promise.all(stylesheetUrls.map(url => fetch(url).then(r => r.text()).catch(() => ''))).then(styles => {
         printWindow.document.write(`<!doctype html><html><head><title>${escapeHtml(printFileName())}</title><style>${styles.join('\n')}\n${activeStyles}</style><style>
@@ -97,7 +140,7 @@ const printDocument = () => {
             html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; }
             #printable-fp { width: 210mm !important; box-sizing: border-box !important; }
             .memo-print-attachments { display: block !important; width: 210mm !important; }
-            .memo-print-attachment:first-child { page-break-before: always !important; break-before: page !important; }
+            .memo-print-attachment:first-child { page-break-before: ${isOtherTemplate.value ? 'auto' : 'always'} !important; break-before: ${isOtherTemplate.value ? 'auto' : 'page'} !important; }
             .memo-print-attachment + .memo-print-attachment { page-break-before: always !important; break-before: page !important; }
         </style></head><body>${docEl}${attachEl}</body></html>`);
         printWindow.onload = () => {
@@ -119,6 +162,20 @@ const attachments = [
         original_name: props.formPengajuan.attachment_name,
     }] : []),
 ];
+
+const approvalTimeline = computed(() => {
+    if (props.formPengajuan.approvals?.length) return props.formPengajuan.approvals;
+    if (!['approved', 'rejected'].includes(props.formPengajuan.status)) return [];
+    const approver = props.formPengajuan.approver || props.formPengajuan.area_manager || props.formPengajuan.areaManager;
+    return [{
+        id: `fp-${props.formPengajuan.id}`,
+        action: props.formPengajuan.status,
+        approver,
+        created_at: props.formPengajuan.updated_at,
+        notes: props.formPengajuan.rejection_notes || null,
+        signature: props.formPengajuan.status === 'approved' ? approver?.digital_signature : null,
+    }];
+});
 </script>
 
 <template>
@@ -130,7 +187,9 @@ const attachments = [
                     <left-outlined class="text-base" />
                 </Link>
                 <div>
-                    <h1 class="memo-page-title text-base font-bold text-gray-800 dark:text-white mb-0">Detail Form Pengajuan</h1>
+                    <h1 class="memo-page-title text-xl font-bold text-gray-800 dark:text-white mb-0">
+                        {{ user?.role === 'AM' && ['approved', 'rejected'].includes(formPengajuan.status) ? 'Riwayat Approval' : 'Detail Form Pengajuan' }}
+                    </h1>
                     <div class="flex items-center gap-2 text-xs text-gray-500 dark:text-slate-400">
                         <span class="font-mono font-semibold text-blue-600 dark:text-blue-400">{{ formPengajuan.code || 'Belum ada kode' }}</span>
                         <span>•</span>
@@ -144,85 +203,124 @@ const attachments = [
             <a-row :gutter="[24, 24]" class="print:block print:w-full print:m-0 print:p-0">
 
                 <!-- Kiri: Preview Dokumen -->
-                <a-col :xs="24" :lg="16" class="flex flex-col items-center justify-start print:block print:w-full print:m-0 print:p-0">
-                    <div class="document-preview-scroll print:overflow-visible w-full flex flex-col items-center">
-                        <DocumentPreview>
-                            <div id="printable-fp">
-                                <FormPengajuanDocument :berita-acara="document" />
+                <a-col :xs="24" :lg="16" class="flex justify-center print:block print:w-full print:m-0 print:p-0">
+                    <a-card :title="formPengajuan.title || templateLabels[formPengajuan.template] || 'Form Pengajuan'" :bordered="false" class="w-full rounded-lg shadow-sm">
+                        <template #extra v-if="user?.role !== 'KC'">
+                            <div class="flex items-center gap-1.5">
+                                <a-tooltip title="Cetak Dokumen">
+                                    <a-button size="small" @click="printDocument" class="flex items-center justify-center">
+                                        <template #icon><printer-outlined /></template>
+                                    </a-button>
+                                </a-tooltip>
+                                <a-tooltip title="Unduh PDF">
+                                    <a-button type="primary" size="small" @click="downloadDocument" class="flex items-center justify-center">
+                                        <template #icon><download-outlined /></template>
+                                    </a-button>
+                                </a-tooltip>
                             </div>
-                        </DocumentPreview>
-                    </div>
+                        </template>
+                        <div class="document-preview-scroll print:overflow-visible w-full flex flex-col items-center">
+                            <div v-if="isOtherTemplate" class="w-full flex flex-col items-center">
+                                <MemoAttachments
+                                    v-if="attachments.length > 0"
+                                    :attachments="attachments"
+                                    :subject="formPengajuan.title"
+                                    :show-download="user?.role === 'KC' || attachments.length > 1"
+                                />
+                                <div v-else class="p-8 text-center text-gray-400 bg-white rounded-lg w-full">
+                                    Belum ada berkas dokumen yang diunggah.
+                                </div>
+                            </div>
+                            <DocumentPreview v-else>
+                                <div id="printable-fp">
+                                    <FormPengajuanDocument :berita-acara="document" />
+                                </div>
+                            </DocumentPreview>
+                        </div>
+                    </a-card>
                 </a-col>
 
-                <!-- Kanan: Sidebar Info -->
+                <!-- Kanan: Sidebar Info & Timeline Approval -->
                 <a-col :xs="24" :lg="8" class="print:hidden">
 
-                    <!-- Card 1: Info Dokumen -->
-                    <a-card title="Informasi Dokumen" :bordered="false" class="rounded-lg shadow-sm mb-6" size="small">
-                        <template #extra v-if="user?.role !== 'KC'">
-                            <a-button type="link" size="small" @click="printDocument">
-                                <template #icon><printer-outlined /></template>
-                                Cetak
-                            </a-button>
-                        </template>
+                    <!-- Card 1: Ringkasan Dokumen -->
+                    <a-card :bordered="false" class="rounded-lg shadow-sm mb-6 bg-gray-50">
+                        <div class="flex items-start justify-between gap-2 mb-1">
+                            <h2 class="text-lg font-bold text-gray-800 mb-0">{{ formPengajuan.title }}</h2>
+                            <a-tag :color="statusConfig[formPengajuan.status]?.color" class="font-semibold m-0 shrink-0">
+                                {{ statusConfig[formPengajuan.status]?.label }}
+                            </a-tag>
+                        </div>
+                        <p class="text-sm text-gray-500 mb-3">{{ formPengajuan.code || '-' }} · {{ templateLabels[formPengajuan.template] || formPengajuan.template || '-' }}</p>
 
-                        <div class="space-y-3 text-sm">
-                            <div class="flex items-center justify-between">
-                                <span class="text-gray-500">Kode</span>
-                                <span class="font-mono text-blue-600 font-semibold">{{ formPengajuan.code || '-' }}</span>
-                            </div>
-                            <div class="flex items-center justify-between">
-                                <span class="text-gray-500">Status</span>
-                                <a-tag :color="statusConfig[formPengajuan.status]?.color" class="font-semibold m-0">
-                                    {{ statusConfig[formPengajuan.status]?.label }}
-                                </a-tag>
-                            </div>
-                            <div class="flex items-center justify-between">
-                                <span class="text-gray-500">Jenis Form</span>
-                                <span class="font-medium text-right max-w-[160px] text-xs">
-                                    {{ templateLabels[formPengajuan.template] || formPengajuan.template || '-' }}
-                                </span>
-                            </div>
+                        <div class="space-y-1.5 text-xs text-gray-600 pt-2 border-t border-gray-200">
                             <div class="flex items-center justify-between">
                                 <span class="text-gray-500">Pemohon</span>
-                                <span class="font-medium">{{ formPengajuan.creator?.name || '-' }}</span>
+                                <span class="font-medium text-gray-800">{{ formPengajuan.creator?.name || '-' }}</span>
                             </div>
                             <div class="flex items-center justify-between">
                                 <span class="text-gray-500">Cabang</span>
-                                <span class="font-medium">{{ formPengajuan.branch?.name || '-' }}</span>
-                            </div>
-                            <div class="flex items-center justify-between">
-                                <span class="text-gray-500">Area Manager</span>
-                                <span class="font-medium">{{ formPengajuan.area_manager?.name || formPengajuan.areaManager?.name || '-' }}</span>
+                                <span class="font-medium text-gray-800">{{ formPengajuan.branch?.name || '-' }}</span>
                             </div>
                             <div class="flex items-center justify-between">
                                 <span class="text-gray-500">Tgl Pengajuan</span>
-                                <span>{{ formatDate(formPengajuan.submitted_at || formPengajuan.created_at) }}</span>
+                                <span class="font-medium text-gray-800">{{ formatDate(formPengajuan.submitted_at || formPengajuan.created_at) }}</span>
                             </div>
                         </div>
-                    </a-card>
 
-                    <!-- Card 2: Catatan Penolakan (jika rejected) -->
-                    <a-card v-if="formPengajuan.status === 'rejected'" title="Catatan Penolakan" :bordered="false" class="rounded-lg shadow-sm mb-6" size="small">
-                        <a-alert type="error" show-icon>
-                            <template #message><span class="font-semibold">Form Ditolak / Perlu Revisi</span></template>
-                            <template #description>
-                                <p class="text-sm mt-1">{{ formPengajuan.rejection_notes || 'Tidak ada catatan.' }}</p>
-                            </template>
-                        </a-alert>
-                        <div v-if="user?.role === 'KC'" class="mt-3">
-                            <Link :href="route('form-pengajuan.create')">
-                                <a-button type="primary" block>Ajukan Kembali</a-button>
+                        <!-- Edit jika masih draft/rejected -->
+                        <div v-if="user.role === 'KC' && ['draft', 'rejected'].includes(formPengajuan.status)" class="mt-4 pt-3 border-t border-gray-200">
+                            <Link :href="route('form-pengajuan.edit', formPengajuan.id)">
+                                <a-button type="primary" block>
+                                    <template #icon><edit-outlined /></template>
+                                    Edit & Perbaiki Form
+                                </a-button>
                             </Link>
                         </div>
                     </a-card>
 
-                    <!-- Card 3: Lampiran -->
+                    <!-- Card 2: Timeline Approval -->
+                    <a-card v-if="approvalTimeline.length > 0" title="Timeline Approval" :bordered="false" class="rounded-lg shadow-sm mb-6">
+                        <a-timeline>
+                            <a-timeline-item
+                                v-for="approval in approvalTimeline"
+                                :key="approval.id"
+                                :color="approval.action === 'approved' ? 'green' : 'red'"
+                            >
+                                <template #dot>
+                                    <check-circle-outlined v-if="approval.action === 'approved'" />
+                                    <close-circle-outlined v-else />
+                                </template>
+
+                                <div class="mb-4 bg-white border border-gray-100 rounded-lg p-4 shadow-sm" :class="approval.action === 'approved' ? 'border-green-100' : 'border-red-100'">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <div>
+                                            <p class="text-sm font-semibold text-gray-800 mb-0">{{ approval.approver?.name || '-' }}</p>
+                                            <p class="text-xs text-gray-500 mb-0">{{ new Date(approval.created_at).toLocaleString('id-ID') }}</p>
+                                        </div>
+                                        <a-tag :color="approval.action === 'approved' ? 'success' : 'error'" class="uppercase m-0">
+                                            {{ approval.action === 'approved' ? 'Disetujui' : 'Ditolak' }}
+                                        </a-tag>
+                                    </div>
+
+                                    <div v-if="approval.notes" class="text-sm text-gray-600 bg-gray-50 p-3 rounded mt-3">
+                                        {{ approval.notes }}
+                                    </div>
+
+                                    <div v-if="approval.signature?.signature_image" class="mt-3">
+                                        <img :src="signatureSrc(approval.signature.signature_image)" alt="Signature" class="h-16 rounded border border-gray-200 bg-white p-1" />
+                                    </div>
+                                </div>
+                            </a-timeline-item>
+                        </a-timeline>
+                    </a-card>
+
+                    <!-- Card 3: Lampiran (untuk template selain Lainnya) -->
                     <a-card
-                        v-if="attachments.length > 0"
+                        v-if="!isOtherTemplate && attachments.length > 0"
                         :title="'Lampiran (' + attachments.length + ')'"
                         :bordered="false"
-                        class="rounded-lg shadow-sm mb-6"
+                        class="rounded-lg shadow-sm"
                         size="small"
                     >
                         <a-list item-layout="horizontal" :data-source="attachments" size="small">
@@ -241,60 +339,10 @@ const attachments = [
                         </a-list>
                     </a-card>
 
-                    <!-- Card 4: Penandatangan -->
-                    <a-card title="Penandatangan" :bordered="false" class="rounded-lg shadow-sm mb-6" size="small">
-                        <a-list item-layout="horizontal" size="small">
-                            <a-list-item>
-                                <a-list-item-meta
-                                    :title="formPengajuan.creator?.name || formPengajuan.data?.full_name || '-'"
-                                    description="Kepala Cabang (Pemohon)"
-                                />
-                            </a-list-item>
-                            <a-list-item>
-                                <a-list-item-meta
-                                    :title="formPengajuan.area_manager?.name || formPengajuan.areaManager?.name || '-'"
-                                    description="Area Manager (Penyetuju)"
-                                />
-                            </a-list-item>
-                        </a-list>
-                    </a-card>
-
-                    <!-- Card 5: Riwayat Approval -->
-                    <a-card
-                        v-if="formPengajuan.approvals?.length > 0"
-                        title="Riwayat Persetujuan"
-                        :bordered="false"
-                        class="rounded-lg shadow-sm"
-                        size="small"
-                    >
-                        <a-timeline class="mt-2">
-                            <a-timeline-item
-                                v-for="a in formPengajuan.approvals"
-                                :key="a.id"
-                                :color="a.action === 'approved' ? 'green' : 'red'"
-                            >
-                                <template #dot>
-                                    <check-circle-outlined v-if="a.action === 'approved'" />
-                                    <close-circle-outlined v-else />
-                                </template>
-                                <div class="text-sm">
-                                    <div class="flex justify-between">
-                                        <span class="font-semibold" :class="a.action === 'approved' ? 'text-green-600' : 'text-red-600'">
-                                            {{ a.action === 'approved' ? 'Disetujui' : 'Ditolak' }}
-                                        </span>
-                                        <span class="text-xs text-gray-400">{{ formatDate(a.created_at) }}</span>
-                                    </div>
-                                    <p class="text-gray-500 text-xs mb-1">oleh {{ a.approver?.name }}</p>
-                                    <div v-if="a.notes" class="bg-gray-50 p-2 rounded text-xs text-gray-600 mt-1">{{ a.notes }}</div>
-                                </div>
-                            </a-timeline-item>
-                        </a-timeline>
-                    </a-card>
-
                 </a-col>
             </a-row>
 
-            <MemoAttachments :attachments="attachments" :subject="formPengajuan.title" />
+            <MemoAttachments v-if="!isOtherTemplate" :attachments="attachments" :subject="formPengajuan.title" />
         </div>
     </AuthenticatedLayout>
 </template>

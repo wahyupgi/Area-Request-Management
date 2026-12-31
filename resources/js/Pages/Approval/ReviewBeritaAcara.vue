@@ -339,6 +339,7 @@ const formatDate = (dateString) => {
                                     v-if="printAttachments.length > 0"
                                     :attachments="printAttachments"
                                     :subject="beritaAcara.meta?.perihal || beritaAcara.title"
+                                    :show-download="printAttachments.length > 1"
                                 />
                                 <div v-else class="p-8 text-center text-gray-400 bg-white rounded-lg shadow-sm w-full">
                                     Belum ada berkas dokumen yang diunggah.
@@ -375,11 +376,13 @@ const formatDate = (dateString) => {
                         </div>
                         <div v-else class="space-y-3">
                             <p class="text-sm text-gray-500 mb-4">
-                                Periksa kelayakan rincian Berita Acara. Keputusan Anda akan dibubuhkan tanda tangan digital dan tercatat pada riwayat sistem.
+                                {{ isOtherTemplate
+                                    ? 'Periksa dokumen lampiran yang diunggah cabang. Keputusan persetujuan Anda akan tercatat pada riwayat sistem.'
+                                    : 'Periksa kelayakan rincian Berita Acara. Keputusan Anda akan dibubuhkan tanda tangan digital dan tercatat pada riwayat sistem.' }}
                             </p>
 
                             <a-button type="primary" block size="large" class="bg-green-600 hover:bg-green-500 border-green-600" @click="requestApprove">
-                                Setujui & Tanda Tangani Berita Acara
+                                {{ isOtherTemplate ? 'Setujui Berita Acara' : 'Setujui & Tanda Tangani Berita Acara' }}
                             </a-button>
 
                             <a-button danger block size="large" @click="showRejectModal = true">
@@ -540,7 +543,11 @@ const formatDate = (dateString) => {
             :okButtonProps="{ class: 'bg-green-600 hover:bg-green-500 border-green-600' }"
             centered
         >
-            <p class="text-gray-600">Apakah Anda yakin ingin menyetujui pengajuan ini?</p>
+            <p class="text-gray-600">
+                {{ isOtherTemplate
+                    ? 'Berita Acara ini akan disetujui dan status persetujuan Anda akan tercatat pada riwayat sistem.'
+                    : 'Apakah Anda yakin ingin menyetujui pengajuan ini?' }}
+            </p>
             <a-alert
                 v-if="approveForm.errors.signature"
                 class="mt-3"

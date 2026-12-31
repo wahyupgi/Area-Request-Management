@@ -50,6 +50,7 @@ const props = defineProps({
 const formPengajuanTemplateLabels = {
     form_permohonan_pinjaman: 'Form Permohonan Pinjaman (FPP)',
     form_ijin_tidak_masuk_kerja: 'Form Ijin Tidak Masuk Kerja (FITMK)',
+    form_pengajuan_lainnya: 'Form Pengajuan Lainnya',
 };
 const isFormPengajuan = (item) => item._itemType === 'form_pengajuan';
 const itemTypeLabel = (item) => isFormPengajuan(item)

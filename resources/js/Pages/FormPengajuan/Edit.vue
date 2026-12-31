@@ -5,11 +5,18 @@ import { onMounted, ref } from 'vue';
 import { useSweetAlert } from '@/composables/useSweetAlert';
 import { preventNonDigitPaste, restrictToDigits } from '@/composables/numericInput';
 import { signatureSrc } from '@/composables/signatureLayout';
+import { documentIndexUrl } from '@/composables/documentListNavigation';
 import {
     LeftOutlined,
     SaveOutlined,
     SendOutlined,
     PaperClipOutlined,
+    UploadOutlined,
+    FilePdfOutlined,
+    FileWordOutlined,
+    FileOutlined,
+    CloseCircleOutlined,
+    LoadingOutlined,
 } from '@ant-design/icons-vue';
 
 const props = defineProps({
@@ -23,6 +30,12 @@ const { success, confirm, error: showError } = useSweetAlert();
 const templateName = props.formPengajuan.template;
 const isFPP  = templateName === 'form_permohonan_pinjaman';
 const isFITMK = templateName === 'form_ijin_tidak_masuk_kerja';
+const isLainnya = templateName === 'form_pengajuan_lainnya';
+const templateLabels = {
+    form_permohonan_pinjaman: 'Form Permohonan Pinjaman (FPP)',
+    form_ijin_tidak_masuk_kerja: 'Form Ijin Tidak Masuk Kerja (FITMK)',
+    form_pengajuan_lainnya: 'Form Pengajuan Lainnya',
+};
 
 const form = useForm({
     title: props.formPengajuan.title || '',
@@ -75,8 +88,12 @@ const save = () => {
 
 // ── Submit to AM ──────────────────────────────────────────────────
 const doSubmit = (signatureToUpload = signatureFile.value) => {
+    if (isLainnya && !(props.formPengajuan.attachments?.length)) {
+        showError('Berkas Belum Diunggah', 'Unggah file dokumen Form Pengajuan (PDF) terlebih dahulu.');
+        return;
+    }
     submitting.value = true;
-    const saveFirst = skipSave
+    const saveFirst = (isLainnya || skipSave)
         ? (opts) => opts.onSuccess()
         : (opts) => form.put(route('form-pengajuan.update', props.formPengajuan.id), opts);
     saveFirst({
@@ -134,6 +151,62 @@ onMounted(() => {
 });
 
 // ── Attachment ────────────────────────────────────────────────────
+const triggerFileInput = () => fileInput.value?.click();
+const isPdf = (fileName) => /\.pdf$/i.test(fileName || '');
+const isWord = (fileName) => /\.(docx?|doc)$/i.test(fileName || '');
+
+const uploadFile = async () => {
+    const file = fileInput.value?.files[0];
+    if (!file) return;
+    if (!isPdf(file.name) && file.type !== 'application/pdf') {
+        if (fileInput.value) fileInput.value.value = '';
+        showError('Format Tidak Sesuai', 'File lampiran hanya boleh berupa PDF (.pdf).');
+        return;
+    }
+
+    if (isLainnya && (props.formPengajuan.attachments?.length || 0) > 0) {
+        const confirmed = await confirm('Ganti Dokumen Form Pengajuan?', 'Dokumen yang ada saat ini akan digantikan dengan berkas baru.');
+        if (!confirmed) {
+            if (fileInput.value) fileInput.value.value = '';
+            return;
+        }
+        uploading.value = true;
+        const oldAttachmentId = props.formPengajuan.attachments[0].id;
+        router.delete(route('form-pengajuan.attachments.destroy', [props.formPengajuan.id, oldAttachmentId]), {
+            preserveScroll: true,
+            onSuccess: () => {
+                const formData = new FormData();
+                formData.append('file', file);
+                router.post(route('form-pengajuan.attachments.upload', props.formPengajuan.id), formData, {
+                    forceFormData: true,
+                    preserveScroll: true,
+                    onFinish: () => {
+                        uploading.value = false;
+                        if (fileInput.value) fileInput.value.value = '';
+                    },
+                });
+            },
+            onError: () => {
+                uploading.value = false;
+                if (fileInput.value) fileInput.value.value = '';
+            },
+        });
+        return;
+    }
+
+    uploading.value = true;
+    const formData = new FormData();
+    formData.append('file', file);
+    router.post(route('form-pengajuan.attachments.upload', props.formPengajuan.id), formData, {
+        forceFormData: true,
+        preserveScroll: true,
+        onFinish: () => {
+            uploading.value = false;
+            if (fileInput.value) fileInput.value.value = '';
+        },
+    });
+};
+
 const deleteAttachment = async (attachment) => {
     if (await confirm('Hapus lampiran ini?', 'Lampiran akan dihapus dari dokumen.')) {
         router.delete(route('form-pengajuan.attachments.destroy', [props.formPengajuan.id, attachment.id]));
@@ -152,7 +225,7 @@ const deleteAttachment = async (attachment) => {
     <AuthenticatedLayout>
         <template #header>
             <div class="flex items-center gap-2.5">
-                <Link :href="route('form-pengajuan.index')" class="text-gray-400 hover:text-gray-800 dark:hover:text-white transition-colors p-1 -ml-1 flex items-center">
+                <Link :href="documentIndexUrl(route, 'form-pengajuan')" class="text-gray-400 hover:text-gray-800 dark:hover:text-white transition-colors p-1 -ml-1 flex items-center">
                     <LeftOutlined class="text-base" />
                 </Link>
                 <h1 class="memo-page-title text-xl font-bold mb-0">Edit Form Pengajuan</h1>
@@ -166,7 +239,7 @@ const deleteAttachment = async (attachment) => {
                     <a-tag color="default" class="font-mono">{{ formPengajuan.code }}</a-tag>
                     <a-tag :color="formPengajuan.status === 'rejected' ? 'error' : 'default'" class="font-semibold uppercase">{{ formPengajuan.status === 'rejected' ? 'Ditolak' : 'Draft' }}</a-tag>
                 </div>
-                <p class="text-sm text-gray-500 mb-0">Jenis: <span class="font-medium text-gray-800">{{ isFPP ? 'Form Permohonan Pinjaman (FPP)' : 'Form Ijin Tidak Masuk Kerja (FITMK)' }}</span></p>
+                <p class="text-sm text-gray-500 mb-0">Jenis: <span class="font-medium text-gray-800">{{ templateLabels[templateName] || templateName }}</span></p>
             </a-card>
 
             <!-- Catatan penolakan -->
@@ -176,7 +249,82 @@ const deleteAttachment = async (attachment) => {
             </a-alert>
 
             <a-form layout="vertical" @finish="save">
-                <a-card :bordered="false" class="rounded-lg shadow-sm">
+                <!-- Khusus Form Pengajuan Lainnya: Hanya 1 Field Upload File PDF & Tombol Kirim -->
+                <a-card v-if="isLainnya" :bordered="false" class="rounded-lg shadow-sm">
+                    <h2 class="text-base font-semibold mb-1">Berkas Dokumen Form Pengajuan</h2>
+                    <p class="text-xs text-gray-500 mb-4">Dokumen Form Pengajuan dalam format PDF (maksimal 10 MB).</p>
+
+                    <input
+                        ref="fileInput"
+                        type="file"
+                        @change="uploadFile"
+                        accept=".pdf,application/pdf"
+                        style="display: none !important;"
+                    />
+
+                    <div class="flex flex-wrap items-center gap-3 p-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/40 min-h-[56px]">
+                        <a-button
+                            type="primary"
+                            ghost
+                            class="!flex !items-center !gap-1.5"
+                            :disabled="uploading"
+                            :loading="uploading"
+                            @click="triggerFileInput"
+                        >
+                            <template #icon><upload-outlined v-if="!uploading" /></template>
+                            <span>{{ (formPengajuan.attachments?.length || 0) > 0 ? 'Ganti Berkas' : 'Choose File' }}</span>
+                        </a-button>
+
+                        <span v-if="uploading" class="text-sm text-blue-500 flex items-center gap-1.5">
+                            <loading-outlined spin />
+                            <span>Mengunggah berkas...</span>
+                        </span>
+
+                        <span v-else-if="!(formPengajuan.attachments?.length)" class="text-sm text-gray-400">
+                            No file chosen
+                        </span>
+
+                        <div v-else class="flex flex-wrap items-center gap-2">
+                            <div
+                                v-for="item in formPengajuan.attachments"
+                                :key="item.id"
+                                class="inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium border bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 shadow-sm"
+                            >
+                                <file-pdf-outlined v-if="isPdf(item.original_name || item.file_path)" class="text-red-500 text-base" />
+                                <file-word-outlined v-else-if="isWord(item.original_name || item.file_path)" class="text-blue-500 text-base" />
+                                <file-outlined v-else class="text-gray-400 text-base" />
+
+                                <a
+                                    :href="'/storage/' + item.file_path"
+                                    target="_blank"
+                                    class="max-w-[280px] truncate text-slate-800 dark:text-slate-100 hover:text-blue-600 dark:hover:text-blue-400 hover:underline"
+                                    :title="item.original_name || item.file_path"
+                                >
+                                    {{ item.original_name || item.file_path }}
+                                </a>
+
+                                <button
+                                    type="button"
+                                    class="ml-1 text-gray-400 hover:text-red-500 transition-colors cursor-pointer flex items-center p-0.5 rounded"
+                                    title="Hapus berkas"
+                                    aria-label="Hapus berkas"
+                                    @click.stop="deleteAttachment(item)"
+                                >
+                                    <close-circle-outlined class="text-sm" />
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-6 pt-4 border-t flex justify-end gap-3">
+                        <a-button size="large" type="primary" @click="submitForm" :loading="submitting" class="memo-submit-button bg-green-600 hover:bg-green-500 border-green-600">
+                            <template #icon><send-outlined /></template>
+                            Kirim ke AM
+                        </a-button>
+                    </div>
+                </a-card>
+
+                <a-card v-else :bordered="false" class="rounded-lg shadow-sm">
                     <h2 class="text-sm font-semibold mb-4">{{ isFPP ? 'Data Permohonan Pinjaman' : 'Data Ijin Tidak Masuk Kerja' }}</h2>
 
                     <a-form-item label="Judul Dokumen" class="mb-4" :validateStatus="form.errors.title ? 'error' : ''" :help="form.errors.title">

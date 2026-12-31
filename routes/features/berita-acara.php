@@ -24,5 +24,6 @@ Route::middleware('role:KC')->prefix('form-pengajuan')->name('form-pengajuan.')-
     Route::get('/{formPengajuan}/edit',                         [FormPengajuanController::class, 'edit'])->name('edit');
     Route::put('/{formPengajuan}',                              [FormPengajuanController::class, 'update'])->name('update');
     Route::post('/{formPengajuan}/submit',                      [FormPengajuanController::class, 'submit'])->name('submit');
+    Route::post('/{formPengajuan}/attachments',                 [FormPengajuanController::class, 'uploadAttachment'])->name('attachments.upload');
     Route::delete('/{formPengajuan}/attachments/{attachment}',  [FormPengajuanController::class, 'deleteAttachment'])->name('attachments.destroy');
 });

@@ -6,7 +6,9 @@ import MemoAttachments from '@/Components/MemoAttachments.vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { escapeHtml } from '@/utils/sanitize';
+import { signatureSrc } from '@/composables/signatureLayout';
 import { approvalPendingUrl } from '@/composables/approvalNavigation';
+import { documentIndexUrl } from '@/composables/documentListNavigation';
 import {
     LeftOutlined,
     PrinterOutlined,
@@ -185,6 +187,20 @@ const printAttachments = computed(() => [
         original_name: props.beritaAcara.attachment_name,
     }] : []),
 ]);
+
+const approvalTimeline = computed(() => {
+    if (props.beritaAcara.approvals?.length) return props.beritaAcara.approvals;
+    if (!['approved', 'rejected'].includes(props.beritaAcara.status)) return [];
+    const approver = props.beritaAcara.area_manager || props.beritaAcara.areaManager;
+    return [{
+        id: `ba-${props.beritaAcara.id}`,
+        action: props.beritaAcara.status,
+        approver,
+        created_at: props.beritaAcara.updated_at,
+        notes: props.beritaAcara.meta?.rejection_notes || props.beritaAcara.rejection_notes || null,
+        signature: props.beritaAcara.status === 'approved' ? approver?.digital_signature : null,
+    }];
+});
 </script>
 
 <template>
@@ -192,11 +208,13 @@ const printAttachments = computed(() => [
     <AuthenticatedLayout>
         <template #header>
             <div class="flex items-center gap-2.5">
-                <Link :href="user?.role === 'AM' ? approvalPendingUrl(route) : user?.role === 'ADMIN' ? route('dashboard') : route('berita-acara.index')" class="text-gray-400 hover:text-gray-800 dark:hover:text-white transition-colors p-1 -ml-1 flex items-center">
+                <Link :href="user?.role === 'AM' ? approvalPendingUrl(route) : user?.role === 'ADMIN' ? route('dashboard') : documentIndexUrl(route, 'berita-acara')" class="text-gray-400 hover:text-gray-800 dark:hover:text-white transition-colors p-1 -ml-1 flex items-center">
                     <left-outlined class="text-base" />
                 </Link>
                 <div>
-                    <h1 class="memo-page-title text-base font-bold text-gray-800 dark:text-white mb-0">Detail Berita Acara</h1>
+                    <h1 class="memo-page-title text-xl font-bold text-gray-800 dark:text-white mb-0">
+                        {{ user?.role === 'AM' && ['approved', 'rejected'].includes(beritaAcara.status) ? 'Riwayat Approval' : 'Detail Berita Acara' }}
+                    </h1>
                     <div class="flex items-center gap-2 text-xs text-gray-500 dark:text-slate-400">
                         <span class="font-mono font-semibold text-blue-600 dark:text-blue-400">{{ beritaAcara.code || 'Belum ada kode' }}</span>
                         <span>•</span>
@@ -210,111 +228,122 @@ const printAttachments = computed(() => [
             <a-row :gutter="[24, 24]" class="print:block print:w-full print:m-0 print:p-0">
 
                 <!-- Kiri: Preview Dokumen -->
-                <a-col :xs="24" :lg="16" class="flex flex-col items-center justify-start print:block print:w-full print:m-0 print:p-0">
-                    <div class="document-preview-scroll print:overflow-visible w-full flex flex-col items-center">
-                        <div v-if="isOtherTemplate" id="printable-ba" class="w-full">
-                            <div v-if="printAttachments.length > 0" class="mb-3 px-1">
-                                <a-alert
-                                    type="info"
-                                    show-icon
-                                    message="Dokumen Lampiran"
-                                    description="Template ini berupa file yang diunggah. Tampilan di bawah adalah isi file lampiran."
-                                    class="mb-4 rounded-lg"
-                                />
-                            </div>
-                            <MemoAttachments
-                                v-if="printAttachments.length > 0"
-                                :attachments="printAttachments"
-                                :subject="beritaAcara.meta?.perihal || beritaAcara.title"
-                            />
-                            <div v-else class="p-8 text-center text-gray-400 bg-white rounded-lg shadow-sm w-full">
-                                Belum ada berkas dokumen yang diunggah.
-                            </div>
-                        </div>
-                        <DocumentPreview v-else>
-                            <BeritaAcaraDocument :berita-acara="beritaAcara" />
-                        </DocumentPreview>
-                    </div>
-                </a-col>
-
-                <!-- Kanan: Sidebar Info -->
-                <a-col :xs="24" :lg="8" class="print:hidden">
-
-                    <!-- Card 1: Info Dokumen -->
-                    <a-card title="Informasi Dokumen" :bordered="false" class="rounded-lg shadow-sm mb-6" size="small">
+                <a-col :xs="24" :lg="16" class="flex justify-center print:block print:w-full print:m-0 print:p-0">
+                    <a-card :title="beritaAcara.title || 'Berita Acara'" :bordered="false" class="w-full rounded-lg shadow-sm">
                         <template #extra v-if="user?.role !== 'KC'">
-                            <div class="flex items-center gap-1">
-                                <a-button type="link" size="small" @click="printDocument">
-                                    <template #icon><printer-outlined /></template>
-                                    Cetak
-                                </a-button>
-                                <a-button type="link" size="small" @click="downloadDocument">
-                                    <template #icon><download-outlined /></template>
-                                    Unduh PDF
-                                </a-button>
+                            <div class="flex items-center gap-1.5">
+                                <a-tooltip title="Cetak Dokumen">
+                                    <a-button size="small" @click="printDocument" class="flex items-center justify-center">
+                                        <template #icon><printer-outlined /></template>
+                                    </a-button>
+                                </a-tooltip>
+                                <a-tooltip title="Unduh PDF">
+                                    <a-button type="primary" size="small" @click="downloadDocument" class="flex items-center justify-center">
+                                        <template #icon><download-outlined /></template>
+                                    </a-button>
+                                </a-tooltip>
                             </div>
                         </template>
+                        <div class="document-preview-scroll print:overflow-visible w-full flex flex-col items-center">
+                            <div v-if="isOtherTemplate" id="printable-ba" class="w-full flex flex-col items-center">
+                                <MemoAttachments
+                                    v-if="printAttachments.length > 0"
+                                    :attachments="printAttachments"
+                                    :subject="beritaAcara.meta?.perihal || beritaAcara.title"
+                                    :show-download="user?.role === 'KC' || printAttachments.length > 1"
+                                />
+                                <div v-else class="p-8 text-center text-gray-400 bg-white rounded-lg w-full">
+                                    Belum ada berkas dokumen yang diunggah.
+                                </div>
+                            </div>
+                            <DocumentPreview v-else>
+                                <BeritaAcaraDocument :berita-acara="beritaAcara" />
+                            </DocumentPreview>
+                        </div>
+                    </a-card>
+                </a-col>
 
-                        <div class="space-y-3 text-sm">
-                            <div class="flex items-center justify-between">
-                                <span class="text-gray-500">Kode BA</span>
-                                <span class="font-mono text-blue-600 font-semibold">{{ beritaAcara.code || '-' }}</span>
-                            </div>
-                            <div class="flex items-center justify-between">
-                                <span class="text-gray-500">Status</span>
-                                <a-tag :color="statusConfig[beritaAcara.status]?.color" class="font-semibold m-0">
-                                    {{ statusConfig[beritaAcara.status]?.label }}
-                                </a-tag>
-                            </div>
-                            <div class="flex items-center justify-between">
-                                <span class="text-gray-500">Jenis</span>
-                                <span class="font-medium text-right max-w-[160px] truncate">{{ beritaAcara.meta?.template || '-' }}</span>
-                            </div>
+                <!-- Kanan: Sidebar Info & Timeline Approval -->
+                <a-col :xs="24" :lg="8" class="print:hidden">
+
+                    <!-- Card 1: Ringkasan Dokumen -->
+                    <a-card :bordered="false" class="rounded-lg shadow-sm mb-6 bg-gray-50">
+                        <div class="flex items-start justify-between gap-2 mb-1">
+                            <h2 class="text-lg font-bold text-gray-800 mb-0">{{ beritaAcara.title }}</h2>
+                            <a-tag :color="statusConfig[beritaAcara.status]?.color" class="font-semibold m-0 shrink-0">
+                                {{ statusConfig[beritaAcara.status]?.label }}
+                            </a-tag>
+                        </div>
+                        <p class="text-sm text-gray-500 mb-3">{{ beritaAcara.code || '-' }} · {{ beritaAcara.meta?.template || '-' }}</p>
+
+                        <div class="space-y-1.5 text-xs text-gray-600 pt-2 border-t border-gray-200">
                             <div class="flex items-center justify-between">
                                 <span class="text-gray-500">Pembuat</span>
-                                <span class="font-medium">{{ beritaAcara.creator?.name || '-' }}</span>
+                                <span class="font-medium text-gray-800">{{ beritaAcara.creator?.name || '-' }}</span>
                             </div>
                             <div class="flex items-center justify-between">
                                 <span class="text-gray-500">Cabang</span>
-                                <span class="font-medium">{{ beritaAcara.branch?.name || '-' }}</span>
-                            </div>
-                            <div class="flex items-center justify-between">
-                                <span class="text-gray-500">Area Manager</span>
-                                <span class="font-medium">{{ beritaAcara.area_manager?.name || beritaAcara.areaManager?.name || '-' }}</span>
+                                <span class="font-medium text-gray-800">{{ beritaAcara.branch?.name || '-' }}</span>
                             </div>
                             <div class="flex items-center justify-between">
                                 <span class="text-gray-500">Tgl Pengajuan</span>
-                                <span>{{ formatDate(beritaAcara.submitted_at || beritaAcara.created_at) }}</span>
+                                <span class="font-medium text-gray-800">{{ formatDate(beritaAcara.submitted_at || beritaAcara.created_at) }}</span>
                             </div>
                         </div>
 
                         <!-- Edit jika masih draft/rejected -->
-                        <div v-if="user.role === 'KC' && ['draft', 'rejected'].includes(beritaAcara.status)" class="mt-4 pt-3 border-t border-gray-100">
-                            <Link :href="route('berita-acara.create')">
+                        <div v-if="user.role === 'KC' && ['draft', 'rejected'].includes(beritaAcara.status)" class="mt-4 pt-3 border-t border-gray-200">
+                            <Link :href="route('berita-acara.edit', beritaAcara.id)">
                                 <a-button type="primary" block>
                                     <template #icon><edit-outlined /></template>
-                                    Buat Berita Acara Baru
+                                    Edit & Perbaiki Berita Acara
                                 </a-button>
                             </Link>
                         </div>
                     </a-card>
 
-                    <!-- Card 2: Catatan Penolakan (jika rejected) -->
-                    <a-card v-if="beritaAcara.status === 'rejected'" title="Catatan Penolakan" :bordered="false" class="rounded-lg shadow-sm mb-6" size="small">
-                        <a-alert type="error" show-icon>
-                            <template #message><span class="font-semibold">Dokumen Ditolak / Perlu Revisi</span></template>
-                            <template #description>
-                                <p class="text-sm mt-1">{{ beritaAcara.rejection_notes || 'Tidak ada catatan.' }}</p>
-                            </template>
-                        </a-alert>
+                    <!-- Card 2: Timeline Approval -->
+                    <a-card v-if="approvalTimeline.length > 0" title="Timeline Approval" :bordered="false" class="rounded-lg shadow-sm mb-6">
+                        <a-timeline>
+                            <a-timeline-item
+                                v-for="approval in approvalTimeline"
+                                :key="approval.id"
+                                :color="approval.action === 'approved' ? 'green' : 'red'"
+                            >
+                                <template #dot>
+                                    <check-circle-outlined v-if="approval.action === 'approved'" />
+                                    <close-circle-outlined v-else />
+                                </template>
+
+                                <div class="mb-4 bg-white border border-gray-100 rounded-lg p-4 shadow-sm" :class="approval.action === 'approved' ? 'border-green-100' : 'border-red-100'">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <div>
+                                            <p class="text-sm font-semibold text-gray-800 mb-0">{{ approval.approver?.name || '-' }}</p>
+                                            <p class="text-xs text-gray-500 mb-0">{{ new Date(approval.created_at).toLocaleString('id-ID') }}</p>
+                                        </div>
+                                        <a-tag :color="approval.action === 'approved' ? 'success' : 'error'" class="uppercase m-0">
+                                            {{ approval.action === 'approved' ? 'Disetujui' : 'Ditolak' }}
+                                        </a-tag>
+                                    </div>
+
+                                    <div v-if="approval.notes" class="text-sm text-gray-600 bg-gray-50 p-3 rounded mt-3">
+                                        {{ approval.notes }}
+                                    </div>
+
+                                    <div v-if="approval.signature?.signature_image" class="mt-3">
+                                        <img :src="signatureSrc(approval.signature.signature_image)" alt="Signature" class="h-16 rounded border border-gray-200 bg-white p-1" />
+                                    </div>
+                                </div>
+                            </a-timeline-item>
+                        </a-timeline>
                     </a-card>
 
-                    <!-- Card 3: Lampiran -->
+                    <!-- Card 3: Lampiran (untuk template selain Lainnya) -->
                     <a-card
-                        v-if="printAttachments.length > 0"
+                        v-if="!isOtherTemplate && printAttachments.length > 0"
                         :title="'Lampiran (' + printAttachments.length + ')'"
                         :bordered="false"
-                        class="rounded-lg shadow-sm mb-6"
+                        class="rounded-lg shadow-sm"
                         size="small"
                     >
                         <a-list item-layout="horizontal" :data-source="printAttachments" size="small">
@@ -331,38 +360,6 @@ const printAttachments = computed(() => [
                                 </a-list-item>
                             </template>
                         </a-list>
-                    </a-card>
-
-                    <!-- Card 4: Riwayat Approval -->
-                    <a-card
-                        v-if="beritaAcara.approvals?.length > 0"
-                        title="Riwayat Persetujuan"
-                        :bordered="false"
-                        class="rounded-lg shadow-sm"
-                        size="small"
-                    >
-                        <a-timeline class="mt-2">
-                            <a-timeline-item
-                                v-for="a in beritaAcara.approvals"
-                                :key="a.id"
-                                :color="a.action === 'approved' ? 'green' : 'red'"
-                            >
-                                <template #dot>
-                                    <check-circle-outlined v-if="a.action === 'approved'" />
-                                    <close-circle-outlined v-else />
-                                </template>
-                                <div class="text-sm">
-                                    <div class="flex justify-between">
-                                        <span class="font-semibold" :class="a.action === 'approved' ? 'text-green-600' : 'text-red-600'">
-                                            {{ a.action === 'approved' ? 'Disetujui' : 'Ditolak' }}
-                                        </span>
-                                        <span class="text-xs text-gray-400">{{ formatDate(a.created_at) }}</span>
-                                    </div>
-                                    <p class="text-gray-500 text-xs mb-1">oleh {{ a.approver?.name }}</p>
-                                    <div v-if="a.notes" class="bg-gray-50 p-2 rounded text-xs text-gray-600 mt-1">{{ a.notes }}</div>
-                                </div>
-                            </a-timeline-item>
-                        </a-timeline>
                     </a-card>
 
                 </a-col>

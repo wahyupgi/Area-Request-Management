@@ -255,8 +255,8 @@ const handleImgError = (event) => {
                         <div class="h-16 w-full flex items-end justify-center relative">
                             <img v-if="slot.user?.digital_signature?.signature_image" :src="signatureSrc(slot.user.digital_signature.signature_image)" :alt="slot.label" @error="handleImgError" class="h-14 object-contain absolute bottom-0" />
                         </div>
-                        <p class="w-full whitespace-nowrap text-[10px] mt-2 text-black leading-tight">{{ blankSlotName(slot) }}</p>
-                        <p class="w-full font-bold text-gray-800 leading-tight mt-0.5">
+                        <p class="w-full whitespace-nowrap text-[10px] mt-2 mb-0 text-black leading-tight">{{ blankSlotName(slot) }}</p>
+                        <p class="w-full font-bold text-gray-800 leading-tight mt-0.5 mb-0">
                             <span v-for="(line, lineIndex) in roleLines(slot.role)" :key="lineIndex" class="block whitespace-nowrap">{{ line }}</span>
                         </p>
                     </div>

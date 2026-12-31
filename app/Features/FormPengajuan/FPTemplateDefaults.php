@@ -43,6 +43,15 @@ class FPTemplateDefaults
                     ['key' => 'phone', 'label' => 'Kontak selama tidak masuk kerja (Telepon / HP)', 'type' => 'text', 'required' => false],
                 ],
             ],
+            [
+                'name' => 'Form Pengajuan Lainnya',
+                'type' => 'form',
+                'category' => 'Umum',
+                'field_schema' => [
+                    ['key' => 'uraian', 'label' => 'Uraian', 'type' => 'text', 'required' => true],
+                    ['key' => 'keterangan', 'label' => 'Keterangan', 'type' => 'textarea', 'required' => false],
+                ],
+            ],
         ];
 
         FPTemplate::upsertTemplateSet($formTemplates, 'form');

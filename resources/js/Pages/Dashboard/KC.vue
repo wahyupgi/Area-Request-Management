@@ -1,11 +1,19 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import DashboardKpiGrid from '@/Components/DashboardKpiGrid.vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 import { createTablePagination } from '@/utils/tablePagination';
 import { useDebouncedRef } from '@/composables/useDebounce';
 import { signatureSrc } from '@/composables/signatureLayout';
-import { EditOutlined, FileTextOutlined } from '@ant-design/icons-vue';
+import {
+    CheckCircleOutlined,
+    ClockCircleOutlined,
+    EditOutlined,
+    ExclamationCircleOutlined,
+    FileTextOutlined,
+    InboxOutlined,
+} from '@ant-design/icons-vue';
 
 const props = defineProps({
     month: { type: String, required: true },
@@ -31,7 +39,7 @@ watch(() => props.month, (month) => {
 
 const selectedMonthLabel = computed(() => {
     const [year, month] = selectedMonth.value.split('-').map(Number);
-    return new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' })
+    return new Intl.DateTimeFormat('id-ID', { month: 'short', year: 'numeric' })
         .format(new Date(year, month - 1, 1));
 });
 
@@ -111,10 +119,12 @@ const baTemplateLabels = {
     lainnya: 'Lainnya',
     form_permohonan_pinjaman: 'Form Permohonan Pinjaman (FPP)',
     form_ijin_tidak_masuk_kerja: 'Form Ijin Tidak Masuk Kerja (FITMK)',
+    form_pengajuan_lainnya: 'Form Pengajuan Lainnya',
 };
 const formTemplateLabels = {
     form_permohonan_pinjaman: 'Form Permohonan Pinjaman (FPP)',
     form_ijin_tidak_masuk_kerja: 'Form Ijin Tidak Masuk Kerja (FITMK)',
+    form_pengajuan_lainnya: 'Form Pengajuan Lainnya',
 };
 const isFormPengajuan = (record) => record._documentType === 'form_pengajuan';
 const canEdit = (record) => ['draft', 'rejected'].includes(record.status);
@@ -205,6 +215,60 @@ const focusDocuments = (status) => {
     document.getElementById('dashboard-documents')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 };
 
+const kcKpiCards = computed(() => [
+    {
+        key: 'received',
+        title: 'Total Pengajuan',
+        value: props.submissionStats?.received ?? 0,
+        unit: 'dokumen',
+        badge: selectedMonthLabel.value,
+        note: `${props.submissionStats?.submitted ?? 0} menunggu · ${props.submissionStats?.approved ?? 0} disetujui`,
+        icon: InboxOutlined,
+        featured: true,
+        onClick: () => focusDocuments('all'),
+    },
+    {
+        key: 'draft',
+        title: 'Draft Tersimpan',
+        value: props.submissionStats?.draft ?? 0,
+        unit: 'dokumen',
+        note: 'Belum diajukan',
+        icon: EditOutlined,
+        accent: '#94a3b8',
+        onClick: () => focusDocuments('draft'),
+    },
+    {
+        key: 'submitted',
+        title: 'Menunggu AM',
+        value: props.submissionStats?.submitted ?? 0,
+        unit: 'dokumen',
+        note: 'Dalam proses verifikasi',
+        icon: ClockCircleOutlined,
+        accent: '#fbbf24',
+        onClick: () => focusDocuments('submitted'),
+    },
+    {
+        key: 'approved',
+        title: 'Disetujui',
+        value: props.submissionStats?.approved ?? 0,
+        unit: 'dokumen',
+        note: 'Selesai & resmi',
+        icon: CheckCircleOutlined,
+        accent: '#6ee7b7',
+        onClick: () => focusDocuments('approved'),
+    },
+    {
+        key: 'rejected',
+        title: 'Perlu Revisi',
+        value: props.submissionStats?.rejected ?? 0,
+        unit: 'dokumen',
+        note: 'Ditolak Area Manager',
+        icon: ExclamationCircleOutlined,
+        accent: '#fda4af',
+        onClick: () => focusDocuments('rejected'),
+    },
+]);
+
 </script>
 
 <template>
@@ -268,44 +332,7 @@ const focusDocuments = (status) => {
         </div>
 
         <!-- Stats Cards Grid -->
-        <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
-            <!-- Total Submissions -->
-            <button type="button" @click="focusDocuments('all')" class="dashboard-kpi-card card-hover-rise bg-slate-800/50 border border-white/5 rounded-2xl p-4 hover:border-indigo-500/20 shadow-sm block w-full text-left transition-all">
-                <span class="text-xs font-semibold text-slate-400 tracking-wider">Total Pengajuan</span>
-                <p class="text-2xl font-bold text-blue-400 mt-1">{{ submissionStats.received ?? 0 }}</p>
-                <p class="text-[11px] text-slate-500 mt-2">Memo, BA &amp; Form Pengajuan</p>
-            </button>
-
-
-
-            <!-- Draft -->
-            <button type="button" @click="focusDocuments('draft')" class="dashboard-kpi-card card-hover-rise bg-slate-800/50 border border-white/5 rounded-2xl p-4 hover:border-slate-500/20 shadow-sm block w-full text-left transition-all">
-                <span class="text-xs font-semibold text-slate-400 tracking-wider">Draft Tersimpan</span>
-                <p class="text-2xl font-bold text-blue-400 mt-1">{{ submissionStats.draft ?? 0 }}</p>
-                <p class="text-[11px] text-slate-500 mt-2">Belum diajukan</p>
-            </button>
-
-            <!-- Submitted / Pending -->
-            <button type="button" @click="focusDocuments('submitted')" class="dashboard-kpi-card card-hover-rise bg-slate-800/50 border border-white/5 rounded-2xl p-4 hover:border-indigo-500/20 shadow-sm block w-full text-left transition-all">
-                <span class="text-xs font-semibold text-slate-400 tracking-wider">Menunggu AM</span>
-                <p class="text-2xl font-bold text-blue-400 mt-1">{{ submissionStats.submitted ?? 0 }}</p>
-                <p class="text-[11px] text-slate-500 mt-2">Dalam proses verifikasi</p>
-            </button>
-
-            <!-- Approved -->
-            <button type="button" @click="focusDocuments('approved')" class="dashboard-kpi-card card-hover-rise bg-slate-800/50 border border-white/5 rounded-2xl p-4 hover:border-indigo-500/20 shadow-sm block w-full text-left transition-all">
-                <span class="text-xs font-semibold text-slate-400 tracking-wider">Disetujui</span>
-                <p class="text-2xl font-bold text-blue-400 mt-1">{{ submissionStats.approved ?? 0 }}</p>
-                <p class="text-[11px] text-slate-500 mt-2">Selesai & resmi</p>
-            </button>
-
-            <!-- Rejected -->
-            <button type="button" @click="focusDocuments('rejected')" class="dashboard-kpi-card card-hover-rise bg-slate-800/50 border border-white/5 rounded-2xl p-4 hover:border-indigo-500/20 shadow-sm block w-full text-left transition-all">
-                <span class="text-xs font-semibold text-slate-400 tracking-wider">Perlu Revisi</span>
-                <p class="text-2xl font-bold text-blue-400 mt-1">{{ submissionStats.rejected ?? 0 }}</p>
-                <p class="text-[11px] text-slate-500 mt-2">Ditolak Area Manager</p>
-            </button>
-        </div>
+        <DashboardKpiGrid :items="kcKpiCards" class="mb-6" />
 
         <!-- Memos Table Section -->
             <a-card id="dashboard-documents" :bordered="false" class="kc-memo-list-card">

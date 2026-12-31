@@ -4,6 +4,7 @@ import MemoDocument from '@/Components/MemoDocument.vue';
 import DocumentPreview from '@/Components/DocumentPreview.vue';
 import MemoAttachments from '@/Components/MemoAttachments.vue';
 import { Head, Link } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import { escapeHtml } from '@/utils/sanitize';
 import { signatureSrc } from '@/composables/signatureLayout';
 import { approvalPendingUrl } from '@/composables/approvalNavigation';
@@ -16,6 +17,21 @@ import {
 } from '@ant-design/icons-vue';
 
 const props = defineProps({ memo: Object });
+
+const isOtherTemplate = computed(() => props.memo?.template?.name === 'Lainnya');
+const attachmentUrl = (attachment) => '/storage/' + attachment.file_path;
+const statusConfig = {
+    draft: { label: 'Draft', color: 'default' },
+    submitted: { label: 'Menunggu Persetujuan', color: 'warning' },
+    approved: { label: 'Disetujui Resmi', color: 'success' },
+    rejected: { label: 'Ditolak / Revisi', color: 'error' },
+};
+const formatDate = (dateString) => {
+    if (!dateString) return '-';
+    return new Date(dateString).toLocaleDateString('id-ID', {
+        day: '2-digit', month: 'short', year: 'numeric',
+    });
+};
 
 const printFileName = () => `Internal Memo - ${[props.memo.title, props.memo.code].filter(Boolean).join(' - ') || 'Dokumen'}`
     .replace(/[<>:"|?*]/g, '-')
@@ -44,13 +60,44 @@ const printableHtml = (element) => {
     return clone.outerHTML;
 };
 
-const printMemo = () => {
-    const docEl = printableHtml(document.querySelector('#printable-memo'));
-    if (!docEl) {
+const waitForAttachments = () => new Promise((resolve) => {
+    const startedAt = Date.now();
+    const check = () => {
+        const isReady = !document.querySelector('[data-attachment-loading]');
+        if (isReady || Date.now() - startedAt > 30000) {
+            resolve();
+            return;
+        }
+        window.setTimeout(check, 100);
+    };
+    check();
+});
+
+const downloadDocument = () => {
+    if (isOtherTemplate.value && props.memo.attachments?.length > 0) {
+        const first = props.memo.attachments[0];
+        const url = first.preview_path ? ('/storage/' + first.preview_path) : attachmentUrl(first);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = first.original_name || `${printFileName()}.${first.file_path?.split('.').pop() || 'pdf'}`;
+        link.target = '_blank';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        return;
+    }
+    printMemo();
+};
+
+const printMemo = async () => {
+    await waitForAttachments();
+
+    const docEl = isOtherTemplate.value ? '' : printableHtml(document.querySelector('#printable-memo'));
+    const attachments = printableHtml(document.querySelector('.memo-print-attachments'));
+    if (!docEl && !attachments) {
         window.print();
         return;
     }
-    const attachments = printableHtml(document.querySelector('.memo-print-attachments'));
 
     const oldIframe = document.getElementById('print-iframe');
     if (oldIframe) {
@@ -89,7 +136,7 @@ const printMemo = () => {
         #printable-memo { position: relative !important; width: 210mm !important; min-height: 0 !important; box-sizing: border-box !important; margin: 0 auto !important; page-break-after: avoid !important; break-after: avoid !important; }
         .memo-print-attachments { display: block !important; width: 210mm !important; margin: 0 !important; page-break-before: auto !important; break-before: auto !important; }
         .memo-print-attachment { display: block !important; width: 210mm !important; min-height: 0 !important; box-sizing: border-box !important; }
-        .memo-print-attachment:first-child { page-break-before: always !important; break-before: page !important; }
+        .memo-print-attachment:first-child { page-break-before: ${isOtherTemplate.value ? 'auto' : 'always'} !important; break-before: ${isOtherTemplate.value ? 'auto' : 'page'} !important; }
         .memo-print-attachment + .memo-print-attachment { page-break-before: always !important; break-before: page !important; }
         .memo-pdf-page-list { display: flex !important; flex-direction: column !important; align-items: center !important; width: 100% !important; gap: 0 !important; }
         .memo-pdf-page { width: auto !important; height: auto !important; max-width: 100% !important; max-height: 295mm !important; margin: 0 auto !important; object-fit: contain !important; break-inside: avoid !important; page-break-inside: avoid !important; }
@@ -99,7 +146,7 @@ const printMemo = () => {
     </style>
 </head>
 <body>
-    <div class="memo-print-page">${docEl}</div>
+    ${docEl ? `<div class="memo-print-page">${docEl}</div>` : ''}
     ${attachments}
 </body>
 </html>`;
@@ -154,25 +201,58 @@ const printMemo = () => {
                                 </a-button>
                             </a-tooltip>
                             <a-tooltip title="Unduh PDF">
-                                <a-button type="primary" size="small" @click="printMemo" class="flex items-center justify-center">
+                                <a-button type="primary" size="small" @click="downloadDocument" class="flex items-center justify-center">
                                     <template #icon><download-outlined /></template>
                                 </a-button>
                             </a-tooltip>
                         </div>
                     </template>
-                    <div class="document-preview-scroll w-full flex flex-col items-center">
-                        <DocumentPreview>
-                            <MemoDocument :memo="memo" :show-am-signature="memo.status === 'approved'" />
-                        </DocumentPreview>
-                    </div>
+                    <!-- Template Lainnya: tampilkan langsung file yang diunggah tanpa format memo kosong -->
+                    <template v-if="isOtherTemplate">
+                        <div class="w-full flex flex-col items-center">
+                            <MemoAttachments
+                                v-if="memo.attachments?.length"
+                                :attachments="memo.attachments"
+                                :subject="memo.field_values?.meta?.perihal || memo.title"
+                                :show-download="memo.attachments.length > 1"
+                            />
+                            <div v-else class="p-8 text-center text-gray-400 bg-white rounded-lg w-full">
+                                Belum ada berkas dokumen yang diunggah.
+                            </div>
+                        </div>
+                    </template>
+                    <template v-else>
+                        <div class="document-preview-scroll w-full flex flex-col items-center">
+                            <DocumentPreview>
+                                <MemoDocument :memo="memo" :show-am-signature="memo.status === 'approved'" />
+                            </DocumentPreview>
+                        </div>
+                    </template>
                 </a-card>
             </a-col>
 
             <!-- Right Column: Approval History -->
             <a-col :xs="24" :lg="8">
                 <a-card :bordered="false" class="rounded-lg shadow-sm mb-6 bg-gray-50">
-                    <h2 class="text-lg font-bold text-gray-800 mb-1">{{ memo.title }}</h2>
-                    <p class="text-sm text-gray-500 mb-0">{{ memo.code }} · {{ memo.template?.name }}</p>
+                    <div class="flex items-start justify-between gap-2 mb-1">
+                        <h2 class="text-lg font-bold text-gray-800 mb-0">{{ memo.title }}</h2>
+                        <a-tag :color="statusConfig[memo.status]?.color" class="font-semibold m-0 shrink-0">{{ statusConfig[memo.status]?.label || memo.status }}</a-tag>
+                    </div>
+                    <p class="text-sm text-gray-500 mb-3">{{ memo.code }} · {{ memo.template?.name }}</p>
+                    <div class="space-y-1.5 text-xs text-gray-600 pt-2 border-t border-gray-200">
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-500">Pembuat</span>
+                            <span class="font-medium text-gray-800">{{ memo.creator?.name || '-' }}</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-500">Cabang</span>
+                            <span class="font-medium text-gray-800">{{ memo.branch?.name || '-' }}</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-500">Tgl Pengajuan</span>
+                            <span class="font-medium text-gray-800">{{ formatDate(memo.submitted_at || memo.created_at) }}</span>
+                        </div>
+                    </div>
                 </a-card>
 
                 <a-card title="Timeline Approval" :bordered="false" class="rounded-lg shadow-sm">
@@ -207,6 +287,6 @@ const printMemo = () => {
                 </a-card>
             </a-col>
         </a-row>
-        <MemoAttachments :attachments="memo.attachments || []" :subject="memo.field_values?.meta?.perihal || memo.title" />
+        <MemoAttachments v-if="!isOtherTemplate" :attachments="memo.attachments || []" :subject="memo.field_values?.meta?.perihal || memo.title" />
     </AuthenticatedLayout>
 </template>

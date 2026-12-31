@@ -17,6 +17,7 @@ class FormPengajuan extends Model
     public const TEMPLATES = [
         'form_permohonan_pinjaman',
         'form_ijin_tidak_masuk_kerja',
+        'form_pengajuan_lainnya',
     ];
 
     protected $fillable = [

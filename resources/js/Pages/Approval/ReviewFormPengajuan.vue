@@ -4,7 +4,7 @@ import FormPengajuanDocument from '@/Components/FormPengajuanDocument.vue';
 import DocumentPreview from '@/Components/DocumentPreview.vue';
 import MemoAttachments from '@/Components/MemoAttachments.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useSweetAlert } from '@/composables/useSweetAlert';
 import { escapeHtml } from '@/utils/sanitize';
 import { approvalPendingUrl } from '@/composables/approvalNavigation';
@@ -28,7 +28,10 @@ const rejectForm = useForm({ notes: '' });
 const templateLabels = {
     form_permohonan_pinjaman: 'Form Permohonan Pinjaman (FPP)',
     form_ijin_tidak_masuk_kerja: 'Form Ijin Tidak Masuk Kerja (FITMK)',
+    form_pengajuan_lainnya: 'Form Pengajuan Lainnya',
 };
+const isOtherTemplate = computed(() => props.formPengajuan?.template === 'form_pengajuan_lainnya');
+const attachmentUrl = (attachment) => '/storage/' + attachment.file_path;
 const formDocument = {
     ...props.formPengajuan,
     meta: { document_kind: 'form_pengajuan', template: props.formPengajuan.template, request_data: props.formPengajuan.data },
@@ -81,13 +84,44 @@ const printableHtml = (element) => {
     return clone.outerHTML;
 };
 
-const printDocument = () => {
-    const docEl = printableHtml(window.document.querySelector('#printable-fp'));
-    if (!docEl) {
+const waitForAttachments = () => new Promise((resolve) => {
+    const startedAt = Date.now();
+    const check = () => {
+        const isReady = !window.document.querySelector('[data-attachment-loading]');
+        if (isReady || Date.now() - startedAt > 6000) {
+            resolve();
+            return;
+        }
+        window.setTimeout(check, 100);
+    };
+    check();
+});
+
+const downloadDocument = () => {
+    if (isOtherTemplate.value && attachments.length > 0) {
+        const first = attachments[0];
+        const url = first.preview_path ? ('/storage/' + first.preview_path) : attachmentUrl(first);
+        const link = window.document.createElement('a');
+        link.href = url;
+        link.download = first.original_name || `${printFileName()}.${first.file_path?.split('.').pop() || 'pdf'}`;
+        link.target = '_blank';
+        window.document.body.appendChild(link);
+        link.click();
+        link.remove();
+        return;
+    }
+    printDocument();
+};
+
+const printDocument = async () => {
+    await waitForAttachments();
+
+    const docEl = isOtherTemplate.value ? '' : printableHtml(window.document.querySelector('#printable-fp'));
+    const attachEl = printableHtml(window.document.querySelector('.memo-print-attachments'));
+    if (!docEl && !attachEl) {
         window.print();
         return;
     }
-    const attachEl = printableHtml(window.document.querySelector('.memo-print-attachments'));
 
     const oldIframe = window.document.getElementById('print-iframe');
     if (oldIframe) {
@@ -124,7 +158,7 @@ const printDocument = () => {
         html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; width: 210mm !important; }
         #printable-fp { width: 210mm !important; box-sizing: border-box !important; margin: 0 auto !important; }
         .memo-print-attachments { display: block !important; width: 210mm !important; }
-        .memo-print-attachment:first-child { page-break-before: always !important; break-before: page !important; }
+        .memo-print-attachment:first-child { page-break-before: ${isOtherTemplate.value ? 'auto' : 'always'} !important; break-before: ${isOtherTemplate.value ? 'auto' : 'page'} !important; }
         .memo-print-attachment + .memo-print-attachment { page-break-before: always !important; break-before: page !important; }
     </style>
 </head>
@@ -188,21 +222,32 @@ const formatDate = (dateString) => {
                                     </a-button>
                                 </a-tooltip>
                                 <a-tooltip title="Unduh PDF">
-                                    <a-button type="primary" size="small" @click="printDocument" class="flex items-center justify-center">
+                                    <a-button type="primary" size="small" @click="downloadDocument" class="flex items-center justify-center">
                                         <template #icon><download-outlined /></template>
                                     </a-button>
                                 </a-tooltip>
                             </div>
                         </template>
                         <div class="document-preview-scroll w-full flex flex-col items-center">
-                            <DocumentPreview>
+                            <div v-if="isOtherTemplate" class="w-full flex flex-col items-center">
+                                <MemoAttachments
+                                    v-if="attachments.length > 0"
+                                    :attachments="attachments"
+                                    :subject="formPengajuan.title"
+                                    :show-download="attachments.length > 1"
+                                />
+                                <div v-else class="p-8 text-center text-gray-400 bg-white rounded-lg shadow-sm w-full">
+                                    Belum ada berkas dokumen yang diunggah.
+                                </div>
+                            </div>
+                            <DocumentPreview v-else>
                                 <div id="printable-fp">
                                     <FormPengajuanDocument :berita-acara="formDocument" />
                                 </div>
                             </DocumentPreview>
                         </div>
                     </a-card>
-                    <MemoAttachments :attachments="attachments" :subject="formPengajuan.title" />
+                    <MemoAttachments v-if="!isOtherTemplate" :attachments="attachments" :subject="formPengajuan.title" />
                 </a-col>
 
                 <a-col :xs="24" :lg="8">
@@ -228,10 +273,12 @@ const formatDate = (dateString) => {
                         </div>
                         <div v-else class="space-y-3">
                             <p class="text-sm text-gray-500 mb-4">
-                                Periksa kelayakan formulir dan lampiran. Keputusan Anda akan dibubuhkan tanda tangan digital dan tercatat pada riwayat sistem.
+                                {{ isOtherTemplate
+                                    ? 'Periksa dokumen lampiran yang diunggah cabang. Keputusan persetujuan Anda akan tercatat pada riwayat sistem.'
+                                    : 'Periksa kelayakan formulir dan lampiran. Keputusan Anda akan dibubuhkan tanda tangan digital dan tercatat pada riwayat sistem.' }}
                             </p>
                             <a-button type="primary" block size="large" class="bg-green-600 hover:bg-green-500 border-green-600" @click="requestApprove">
-                                Setujui & Tanda Tangani Form
+                                {{ isOtherTemplate ? 'Setujui Form' : 'Setujui & Tanda Tangani Form' }}
                             </a-button>
                             <a-button danger block size="large" @click="showRejectModal = true">
                                 Tolak / Minta Revisi Cabang
@@ -270,7 +317,7 @@ const formatDate = (dateString) => {
                         </div>
                     </a-card>
 
-                    <a-card title="Penandatangan Form" :bordered="false" class="rounded-lg shadow-sm" size="small">
+                    <a-card v-if="!isOtherTemplate" title="Penandatangan Form" :bordered="false" class="rounded-lg shadow-sm" size="small">
                         <a-list item-layout="horizontal" size="small" class="bg-gray-50 rounded-lg p-2 border border-gray-100">
                             <a-list-item>
                                 <a-list-item-meta :title="formPengajuan.creator?.name || formPengajuan.data?.full_name || '-'" description="Kepala Cabang (Dibuat)" />
@@ -295,7 +342,11 @@ const formatDate = (dateString) => {
             :ok-button-props="{ class: 'bg-green-600 hover:bg-green-500 border-green-600' }"
             centered
         >
-            <p class="text-sm text-gray-500 mb-4">Form Pengajuan ini akan disetujui dan tanda tangan digital Anda akan dibubuhkan pada dokumen resmi.</p>
+            <p class="text-sm text-gray-500 mb-4">
+                {{ isOtherTemplate
+                    ? 'Form Pengajuan ini akan disetujui dan status persetujuan Anda akan tercatat pada riwayat sistem.'
+                    : 'Form Pengajuan ini akan disetujui dan tanda tangan digital Anda akan dibubuhkan pada dokumen resmi.' }}
+            </p>
             <a-alert v-if="approveForm.errors.signature" class="mt-3" type="error" show-icon :message="approveForm.errors.signature" />
         </a-modal>
         <a-modal

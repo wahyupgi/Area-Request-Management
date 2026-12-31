@@ -4,6 +4,7 @@ import { Head, Link, useForm } from '@inertiajs/vue3';
 import { ref, watch, computed } from 'vue';
 import { useSweetAlert } from '@/composables/useSweetAlert';
 import { preventNonDigitPaste, restrictToDigits } from '@/composables/numericInput';
+import { documentIndexUrl } from '@/composables/documentListNavigation';
 import { 
     PlusOutlined, 
     DeleteOutlined, 
@@ -344,7 +345,7 @@ const confirmSignature = () => {
     <AuthenticatedLayout>
         <template #header>
             <div class="flex items-center gap-2.5">
-                <Link :href="route('memos.index')" class="text-gray-400 hover:text-gray-800 dark:hover:text-white transition-colors p-1 -ml-1 flex items-center">
+                <Link :href="documentIndexUrl(route, 'memos')" class="text-gray-400 hover:text-gray-800 dark:hover:text-white transition-colors p-1 -ml-1 flex items-center">
                     <left-outlined class="text-base" />
                 </Link>
                 <h1 class="memo-page-title text-xl font-bold mb-0">Buat Memo Baru</h1>

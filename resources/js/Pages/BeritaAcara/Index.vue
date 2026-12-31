@@ -1,16 +1,20 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
+import { getDocumentStatusFromUrl, saveDocumentStatus } from '@/composables/documentListNavigation';
 import { PlusOutlined, EditOutlined, FileTextOutlined } from '@ant-design/icons-vue';
 
 const props = defineProps({
     items: Array,
 });
 
-const statusFilter = ref('all');
+const statusFilter = ref(getDocumentStatusFromUrl() ?? '');
+saveDocumentStatus('berita-acara', statusFilter.value, { syncUrl: true });
+watch(statusFilter, (status) => saveDocumentStatus('berita-acara', status, { syncUrl: true }));
+
 const filteredItems = computed(() => {
-    if (statusFilter.value === 'all') return props.items || [];
+    if (!statusFilter.value) return props.items || [];
     return (props.items || []).filter((item) => item.status === statusFilter.value);
 });
 
@@ -24,7 +28,7 @@ const templateLabels = {
     lainnya: 'Lainnya',
 };
 const onFilterChange = (event) => {
-    statusFilter.value = event.target.value || 'all';
+    statusFilter.value = event.target.value || '';
 };
 const columns = [
     { title: 'Kode', dataIndex: 'code', key: 'code', width: 160 },
@@ -45,7 +49,7 @@ const columns = [
 
         <a-card :bordered="false" class="memo-index-card rounded-lg shadow-sm">
             <div class="memo-index-toolbar flex items-center justify-between mb-4">
-                <a-radio-group class="memo-status-filter" :value="statusFilter === 'all' ? '' : statusFilter" @change="onFilterChange" button-style="solid">
+                <a-radio-group class="memo-status-filter" :value="statusFilter" @change="onFilterChange" button-style="solid">
                     <a-radio-button value="">Semua</a-radio-button>
                     <a-radio-button value="draft">Draft</a-radio-button>
                     <a-radio-button value="submitted">Diajukan</a-radio-button>

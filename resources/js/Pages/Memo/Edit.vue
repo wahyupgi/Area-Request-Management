@@ -5,6 +5,7 @@ import { onMounted, ref, watch } from 'vue';
 import { useSweetAlert } from '@/composables/useSweetAlert';
 import { preventNonDigitPaste, restrictToDigits } from '@/composables/numericInput';
 import { signatureSrc } from '@/composables/signatureLayout';
+import { documentIndexUrl } from '@/composables/documentListNavigation';
 import {
     PlusOutlined,
     DeleteOutlined,
@@ -245,7 +246,7 @@ const deleteMemo = async () => {
     <AuthenticatedLayout>
         <template #header>
             <div class="flex items-center gap-2.5">
-                <Link :href="route('memos.index')" class="text-gray-400 hover:text-gray-800 dark:hover:text-white transition-colors p-1 -ml-1 flex items-center">
+                <Link :href="documentIndexUrl(route, 'memos')" class="text-gray-400 hover:text-gray-800 dark:hover:text-white transition-colors p-1 -ml-1 flex items-center">
                     <LeftOutlined class="text-base" />
                 </Link>
                 <h1 class="memo-page-title text-xl font-bold mb-0">Edit Memo</h1>

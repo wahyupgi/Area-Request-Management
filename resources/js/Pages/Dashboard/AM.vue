@@ -1,11 +1,16 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import DashboardKpiGrid from '@/Components/DashboardKpiGrid.vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { computed, h, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import { createTablePagination } from '@/utils/tablePagination';
 import {
+    CheckCircleOutlined,
+    ClockCircleOutlined,
+    CloseCircleOutlined,
     DownloadOutlined,
     FilterOutlined,
+    InboxOutlined,
     ReloadOutlined,
     FileTextOutlined,
     EyeOutlined,
@@ -56,6 +61,50 @@ const combinedStats = computed(() => ({
     approved: props.submissionStats?.approved ?? 0,
     rejected: props.submissionStats?.rejected ?? 0,
 }));
+
+const amKpiCards = computed(() => [
+    {
+        key: 'received',
+        title: 'Pengajuan Masuk',
+        value: combinedStats.value.received,
+        unit: 'dokumen',
+        badge: 'Semua',
+        note: `${combinedStats.value.pending} menunggu · ${combinedStats.value.approved} disetujui`,
+        icon: InboxOutlined,
+        href: route('approvals.pending'),
+        featured: true,
+    },
+    {
+        key: 'pending',
+        title: 'Menunggu AM',
+        value: combinedStats.value.pending,
+        unit: 'dokumen',
+        note: 'Perlu tinjauan & tanda tangan',
+        icon: ClockCircleOutlined,
+        accent: '#fbbf24',
+        href: route('approvals.pending'),
+    },
+    {
+        key: 'approved',
+        title: 'Disetujui',
+        value: combinedStats.value.approved,
+        unit: 'dokumen',
+        note: 'Memo, BA & Form Pengajuan',
+        icon: CheckCircleOutlined,
+        accent: '#6ee7b7',
+        href: route('approvals.pending', { tab: 'approved' }),
+    },
+    {
+        key: 'rejected',
+        title: 'Perlu Revisi',
+        value: combinedStats.value.rejected,
+        unit: 'dokumen',
+        note: 'Dikembalikan ke cabang',
+        icon: CloseCircleOutlined,
+        accent: '#fda4af',
+        href: route('approvals.pending', { tab: 'rejected' }),
+    },
+]);
 
 const greeting = computed(() => {
     const h = new Date().getHours();
@@ -348,60 +397,22 @@ const pagination = computed(() => {
 
         <!-- Dashboard sections: hidden in report mode -->
         <template v-if="!reportMode">
-        <a-card :bordered="false" class="mb-8 am-hero-card">
-            <a-row type="flex" justify="space-between" align="bottom" :gutter="[24, 24]">
+        <a-card :bordered="false" class="mb-5 am-hero-card">
+            <a-row type="flex" justify="space-between" align="middle" :gutter="[16, 16]">
                 <a-col :xs="24" :lg="16">
                     <h1 class="am-hero-title">{{ greeting }}, {{ userDisplayName }}.</h1>
                     <p class="am-hero-desc">Tinjau memo dari cabang, ambil keputusan, dan jaga proses operasional wilayah tetap bergerak.</p>
                 </a-col>
-                <a-col :xs="24" :lg="8" style="display: flex; justify-content: flex-end; align-items: flex-end;">
-                    <div class="am-clock-pill" style="min-width: 220px; text-align: right;">
+                <a-col :xs="24" :lg="8" style="display: flex; justify-content: flex-end; align-items: center;">
+                    <div class="am-clock-pill" style="min-width: 200px; padding: 8px 14px; text-align: right;">
                         <div class="am-hero-date">{{ formattedDate }}</div>
-                        <div class="mt-2 text-lg font-semibold text-white" style="letter-spacing: 0.04em;">{{ currentClock }}</div>
+                        <div class="mt-1 text-base font-semibold text-white" style="letter-spacing: 0.04em;">{{ currentClock }}</div>
                     </div>
                 </a-col>
             </a-row>
-
-            <div class="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-                <div>
-                    <Link :href="route('approvals.pending')">
-                        <a-card :bordered="false" size="small" hoverable class="am-stat-box am-stat-box-pending">
-                            <div class="am-stat-title">Pengajuan Masuk</div>
-                            <div class="am-stat-number">{{ combinedStats.received }}</div>
-                            <div class="am-stat-desc">Memo, BA &amp; Form Pengajuan</div>
-                        </a-card>
-                    </Link>
-                </div>
-
-                <div>
-                    <Link :href="route('approvals.pending')">
-                        <a-card :bordered="false" size="small" hoverable class="am-stat-box am-stat-box-pending">
-                            <div class="am-stat-title">Menunggu AM</div>
-                            <div class="am-stat-number">{{ combinedStats.pending }}</div>
-                            <div class="am-stat-desc">Memo, BA &amp; Form Pengajuan</div>
-                        </a-card>
-                    </Link>
-                </div>
-                <div>
-                    <Link :href="route('approvals.pending', { tab: 'approved' })">
-                        <a-card :bordered="false" size="small" hoverable class="am-stat-box am-stat-box-approved">
-                            <div class="am-stat-title">Disetujui</div>
-                            <div class="am-stat-number">{{ combinedStats.approved }}</div>
-                            <div class="am-stat-desc">Memo, BA &amp; Form Pengajuan</div>
-                        </a-card>
-                    </Link>
-                </div>
-                <div>
-                    <Link :href="route('approvals.pending', { tab: 'rejected' })">
-                        <a-card :bordered="false" size="small" hoverable class="am-stat-box am-stat-box-rejected">
-                            <div class="am-stat-title">Perlu Revisi</div>
-                            <div class="am-stat-number">{{ combinedStats.rejected }}</div>
-                            <div class="am-stat-desc">Memo, BA &amp; Form Pengajuan</div>
-                        </a-card>
-                    </Link>
-                </div>
-            </div>
         </a-card>
+
+        <DashboardKpiGrid :items="amKpiCards" class="mb-6" />
 
         <!-- ═══════════════════════════════════════════════════════
              MAIN CONTENT GRID: Pending (left) + Recent (right)

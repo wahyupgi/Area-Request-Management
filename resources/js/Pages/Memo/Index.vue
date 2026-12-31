@@ -1,7 +1,8 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, watch } from 'vue';
+import { saveDocumentStatus } from '@/composables/documentListNavigation';
 import { PlusOutlined, EditOutlined, FileTextOutlined } from '@ant-design/icons-vue';
 
 const props = defineProps({
@@ -43,9 +44,14 @@ const getStatusLabel = (status) => {
 
 const onFilterChange = (e) => {
     const status = e.target.value;
+    saveDocumentStatus('memos', status);
     const query = status ? { status } : {};
     router.get(route('memos.index'), query, { preserveState: true });
 };
+
+watch(() => props.filters?.status, (status) => {
+    saveDocumentStatus('memos', status || '');
+}, { immediate: true });
 </script>
 
 <template>

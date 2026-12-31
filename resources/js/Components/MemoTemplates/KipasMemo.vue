@@ -171,8 +171,8 @@ const roleLines = (role) => {
             <div class="h-16 w-full flex items-end justify-center relative">
                 <img v-if="slot.signature" :src="signatureSrc(slot.signature)" :alt="slot.label || slot.displayName" @error="handleImgError" class="max-w-full h-14 object-contain absolute bottom-0" />
             </div>
-            <p v-if="slot.displayName" class="w-full whitespace-nowrap mt-2 leading-tight">{{ slot.displayName }}</p>
-            <p v-if="slot.displayRole" class="w-full font-bold text-gray-800 leading-tight mt-0.5">
+            <p v-if="slot.displayName" class="w-full whitespace-nowrap mt-2 mb-0 leading-tight">{{ slot.displayName }}</p>
+            <p v-if="slot.displayRole" class="w-full font-bold text-gray-800 leading-tight mt-0.5 mb-0">
                 <span v-for="(line, roleIndex) in roleLines(slot.displayRole)" :key="roleIndex" class="block whitespace-nowrap">{{ line }}</span>
             </p>
         </div>

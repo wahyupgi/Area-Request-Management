@@ -94,13 +94,44 @@ const handleReject = () => {
     });
 };
 
-const printMemo = () => {
-    const docEl = printableHtml(document.querySelector('#printable-memo'));
-    if (!docEl) {
+const waitForAttachments = () => new Promise((resolve) => {
+    const startedAt = Date.now();
+    const check = () => {
+        const isReady = !document.querySelector('[data-attachment-loading]');
+        if (isReady || Date.now() - startedAt > 30000) {
+            resolve();
+            return;
+        }
+        window.setTimeout(check, 100);
+    };
+    check();
+});
+
+const downloadDocument = () => {
+    if (isOtherTemplate.value && props.memo.attachments?.length > 0) {
+        const first = props.memo.attachments[0];
+        const url = first.preview_path ? ('/storage/' + first.preview_path) : attachmentUrl(first);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = first.original_name || `${printFileName()}.${first.file_path?.split('.').pop() || 'pdf'}`;
+        link.target = '_blank';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        return;
+    }
+    printMemo();
+};
+
+const printMemo = async () => {
+    await waitForAttachments();
+
+    const docEl = isOtherTemplate.value ? '' : printableHtml(document.querySelector('#printable-memo'));
+    const attachments = printableHtml(document.querySelector('.memo-print-attachments'));
+    if (!docEl && !attachments) {
         window.print();
         return;
     }
-    const attachments = printableHtml(document.querySelector('.memo-print-attachments'));
 
     const oldIframe = document.getElementById('print-iframe');
     if (oldIframe) {
@@ -139,7 +170,7 @@ const printMemo = () => {
         #printable-memo { position: relative !important; width: 210mm !important; min-height: 0 !important; box-sizing: border-box !important; margin: 0 auto !important; page-break-after: avoid !important; break-after: avoid !important; }
         .memo-print-attachments { display: block !important; width: 210mm !important; margin: 0 !important; page-break-before: auto !important; break-before: auto !important; }
         .memo-print-attachment { display: block !important; width: 210mm !important; min-height: 0 !important; box-sizing: border-box !important; }
-        .memo-print-attachment:first-child { page-break-before: always !important; break-before: page !important; }
+        .memo-print-attachment:first-child { page-break-before: ${isOtherTemplate.value ? 'auto' : 'always'} !important; break-before: ${isOtherTemplate.value ? 'auto' : 'page'} !important; }
         .memo-print-attachment + .memo-print-attachment { page-break-before: always !important; break-before: page !important; }
         .memo-pdf-page-list { display: flex !important; flex-direction: column !important; align-items: center !important; width: 100% !important; gap: 0 !important; }
         .memo-pdf-page { width: auto !important; height: auto !important; max-width: 100% !important; max-height: 295mm !important; margin: 0 auto !important; object-fit: contain !important; break-inside: avoid !important; page-break-inside: avoid !important; }
@@ -149,7 +180,7 @@ const printMemo = () => {
     </style>
 </head>
 <body>
-    <div class="memo-print-page">${docEl}</div>
+    ${docEl ? `<div class="memo-print-page">${docEl}</div>` : ''}
     ${attachments}
 </body>
 </html>`;
@@ -296,7 +327,7 @@ const formatDate = (dateString) => {
                                     </a-button>
                                 </a-tooltip>
                                 <a-tooltip title="Unduh PDF">
-                                    <a-button type="primary" size="small" @click="printMemo" class="flex items-center justify-center">
+                                    <a-button type="primary" size="small" @click="downloadDocument" class="flex items-center justify-center">
                                         <template #icon><download-outlined /></template>
                                     </a-button>
                                 </a-tooltip>
@@ -305,19 +336,15 @@ const formatDate = (dateString) => {
                         <!-- Template Lainnya: tampilkan file lampiran langsung -->
                         <template v-if="isOtherTemplate">
                             <div>
-                                <a-alert
-                                    v-if="memo.attachments?.length"
-                                    type="info"
-                                    show-icon
-                                    message="Dokumen Lampiran"
-                                    description="Template ini berupa file yang diunggah. Tampilan di bawah adalah isi file lampiran."
-                                    class="mb-4 rounded-lg"
-                                />
                                 <MemoAttachments
-                                    id="printable-memo"
+                                    v-if="memo.attachments?.length"
                                     :attachments="memo.attachments"
                                     :subject="memo.field_values?.meta?.perihal || memo.title"
+                                    :show-download="memo.attachments.length > 1"
                                 />
+                                <div v-else class="p-8 text-center text-gray-400 bg-white rounded-lg w-full">
+                                    Belum ada berkas dokumen yang diunggah.
+                                </div>
                             </div>
                         </template>
                         <!-- Template normal: tampilkan format dokumen memo -->
@@ -359,11 +386,13 @@ const formatDate = (dateString) => {
 
                         <div v-else class="space-y-3">
                             <p class="text-sm text-gray-500 mb-4">
-                                Periksa kelayakan rincian permohonan memo. Keputusan Anda akan dibubuhkan tanda tangan digital dan tercatat pada riwayat audit sistem.
+                                {{ isOtherTemplate
+                                    ? 'Periksa dokumen lampiran yang diunggah cabang. Keputusan persetujuan Anda akan tercatat pada riwayat sistem.'
+                                    : 'Periksa kelayakan rincian permohonan memo. Keputusan Anda akan dibubuhkan tanda tangan digital dan tercatat pada riwayat audit sistem.' }}
                             </p>
 
                             <a-button type="primary" block size="large" class="bg-green-600 hover:bg-green-500 border-green-600" @click="requestApprove">
-                                <template #icon></template> Setujui & Tanda Tangani Memo
+                                <template #icon></template> {{ isOtherTemplate ? 'Setujui Memo' : 'Setujui & Tanda Tangani Memo' }}
                             </a-button>
 
                             <a-button danger block size="large" @click="showRejectModal = true">
@@ -397,7 +426,7 @@ const formatDate = (dateString) => {
                     </a-card>
 
                     <!-- Card 3: Penandatangan Dokumen -->
-                    <a-card title="Penandatangan Memo" :bordered="false" class="rounded-lg shadow-sm mb-6" size="small">
+                    <a-card v-if="!isOtherTemplate" title="Penandatangan Memo" :bordered="false" class="rounded-lg shadow-sm mb-6" size="small">
                         <template #extra>
                             <a-button type="link" size="small" @click="showSignerModal = true">
                                 <template #icon><edit-outlined /></template> Edit
@@ -425,7 +454,7 @@ const formatDate = (dateString) => {
                     </a-card>
 
                     <!-- Card 4: Informasi Dokumen (Meta) -->
-                    <a-card title="Informasi Dokumen" :bordered="false" class="rounded-lg shadow-sm mb-6" size="small">
+                    <a-card v-if="!isOtherTemplate" title="Informasi Dokumen" :bordered="false" class="rounded-lg shadow-sm mb-6" size="small">
                         <template #extra>
                             <a-button type="link" size="small" @click="showMetaModal = true">
                                 <template #icon><edit-outlined /></template> Edit
@@ -512,7 +541,11 @@ const formatDate = (dateString) => {
             :okButtonProps="{ class: 'bg-green-600 hover:bg-green-500 border-green-600' }"
             centered
         >
-            <p class="text-sm text-gray-500 mb-4">Memo ini akan disetujui dan tanda tangan digital Anda akan dibubuhkan pada dokumen resmi.</p>
+            <p class="text-sm text-gray-500 mb-4">
+                {{ isOtherTemplate
+                    ? 'Memo ini akan disetujui dan status persetujuan Anda akan tercatat pada riwayat sistem.'
+                    : 'Memo ini akan disetujui dan tanda tangan digital Anda akan dibubuhkan pada dokumen resmi.' }}
+            </p>
 
             <a-form layout="vertical">
                 <div v-if="!signature" class="mb-4">

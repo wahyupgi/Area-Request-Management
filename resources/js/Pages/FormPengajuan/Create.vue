@@ -4,7 +4,8 @@ import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 import { useSweetAlert } from '@/composables/useSweetAlert';
 import { preventNonDigitPaste, restrictToDigits } from '@/composables/numericInput';
-import { SaveOutlined, SendOutlined, LeftOutlined } from '@ant-design/icons-vue';
+import { documentIndexUrl } from '@/composables/documentListNavigation';
+import { SaveOutlined, SendOutlined, LeftOutlined, UploadOutlined, FilePdfOutlined, FileWordOutlined, FileOutlined, CloseCircleOutlined } from '@ant-design/icons-vue';
 
 const props = defineProps({
     branches:  { type: Array, default: () => [] },
@@ -13,17 +14,32 @@ const props = defineProps({
 });
 
 const page = usePage();
-const { success } = useSweetAlert();
+const { success, error: showError } = useSweetAlert();
 
+const fileInputRef = ref(null);
 const attachmentError = ref('');
 const allowedAttachmentExtensions = '.pdf,application/pdf';
+const triggerFileInput = () => fileInputRef.value?.click();
+const isPdf = (fileName) => /\.pdf$/i.test(fileName || '');
+const isWord = (fileName) => /\.(docx?|doc)$/i.test(fileName || '');
+const formatFileSize = (bytes) => {
+    if (!bytes && bytes !== 0) return '';
+    if (bytes < 1024) return bytes + ' B';
+    const kb = bytes / 1024;
+    if (kb < 1024) return kb.toFixed(1) + ' KB';
+    return (kb / (1024 * 1024)).toFixed(1) + ' MB';
+};
+
+const isOtherTemplate = computed(() => form.template === 'Form Pengajuan Lainnya');
 
 const availableTemplates = computed(() => {
-    return (props.templates || []).map(t => ({
-        value: t.name,
-        label: t.name,
-        templateData: t,
-    }));
+    return [...(props.templates || [])]
+        .sort((a, b) => Number(a.name === 'Form Pengajuan Lainnya') - Number(b.name === 'Form Pengajuan Lainnya'))
+        .map(t => ({
+            value: t.name,
+            label: t.name,
+            templateData: t,
+        }));
 });
 
 const formatRupiahAmount = (value) => {
@@ -138,6 +154,18 @@ const validateFpForm = () => {
         return false;
     }
 
+    if (form.template === 'Form Pengajuan Lainnya') {
+        if (!form.attachments || form.attachments.length === 0) {
+            attachmentError.value = 'Lampiran dokumen Form Pengajuan (PDF) wajib diunggah.';
+            showError('Data Belum Lengkap', 'Lampiran dokumen Form Pengajuan (PDF) wajib diunggah.');
+            return false;
+        }
+        if (!form.title) {
+            form.title = 'Form Pengajuan Lainnya';
+        }
+        return true;
+    }
+
     if (form.template === 'Form Permohonan Pinjaman (FPP)') {
         if (!rd.full_name?.trim()) errors['full_name'] = 'Nama Lengkap wajib diisi';
         if (!rd.position?.trim()) errors['position'] = 'Jabatan wajib diisi';
@@ -226,7 +254,7 @@ const submitAndSend = () => persist(true);
     <AuthenticatedLayout>
         <template #header>
             <div class="flex items-center gap-2.5">
-                <Link :href="route('form-pengajuan.index')" class="text-gray-400 hover:text-gray-800 dark:hover:text-white transition-colors p-1 -ml-1 flex items-center">
+                <Link :href="documentIndexUrl(route, 'form-pengajuan')" class="text-gray-400 hover:text-gray-800 dark:hover:text-white transition-colors p-1 -ml-1 flex items-center">
                     <left-outlined class="text-base" />
                 </Link>
                 <h1 class="text-xl font-bold mb-0">Buat Form Pengajuan Baru</h1>
@@ -264,7 +292,82 @@ const submitAndSend = () => persist(true);
                 </a-form-item>
             </a-card>
 
-            <a-row :gutter="24" v-if="form.template">
+            <!-- Khusus Form Pengajuan Lainnya: Hanya Upload File PDF & Tombol Kirim -->
+            <a-card v-if="isOtherTemplate" :bordered="false" class="mb-6 rounded-lg shadow-sm">
+                <h2 class="text-base font-semibold mb-1">Upload Berkas Form Pengajuan</h2>
+                <p class="text-xs text-gray-500 mb-4">Unggah dokumen Form Pengajuan Anda dalam format file PDF (maksimal 10 MB).</p>
+
+                <a-form-item
+                    label="File Dokumen (PDF)"
+                    :validateStatus="attachmentError || attachmentValidationError ? 'error' : ''"
+                    :help="attachmentError || attachmentValidationError"
+                    class="mb-4"
+                >
+                    <input
+                        ref="fileInputRef"
+                        type="file"
+                        @change="selectAttachment"
+                        multiple
+                        :accept="allowedAttachmentExtensions"
+                        style="display: none !important;"
+                    />
+
+                    <div class="flex flex-wrap items-center gap-3 p-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/40">
+                        <a-button
+                            type="primary"
+                            ghost
+                            class="!flex !items-center !gap-1.5"
+                            :disabled="form.attachments.length >= 3"
+                            @click="triggerFileInput"
+                        >
+                            <template #icon><upload-outlined /></template>
+                            <span>Choose Files</span>
+                        </a-button>
+
+                        <span v-if="!form.attachments.length" class="text-sm text-gray-400">
+                            No file chosen
+                        </span>
+
+                        <div v-else class="flex flex-wrap items-center gap-2">
+                            <div
+                                v-for="(item, index) in form.attachments"
+                                :key="index"
+                                class="inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium border bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 shadow-sm"
+                            >
+                                <file-pdf-outlined v-if="isPdf(item.name)" class="text-red-500 text-sm" />
+                                <file-word-outlined v-else-if="isWord(item.name)" class="text-blue-500 text-sm" />
+                                <file-outlined v-else class="text-gray-400 text-sm" />
+
+                                <span class="max-w-[260px] truncate" :title="item.name">{{ item.name }}</span>
+                                <span class="text-gray-400 text-[11px]">({{ formatFileSize(item.size) }})</span>
+
+                                <button
+                                    type="button"
+                                    class="ml-1 text-gray-400 hover:text-red-500 transition-colors cursor-pointer"
+                                    title="Hapus file"
+                                    aria-label="Hapus file"
+                                    @click.stop="removeAttachment(index)"
+                                >
+                                    <close-circle-outlined class="text-sm" />
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </a-form-item>
+
+                <div class="mt-6 pt-4 border-t flex justify-end gap-3">
+                    <a-button size="large" @click="submit" :loading="form.processing && saving === 'draft'">
+                        <template #icon><save-outlined /></template>
+                        Simpan Draft
+                    </a-button>
+                    <a-button size="large" type="primary" @click="submitAndSend" :loading="form.processing && saving === 'send'" class="bg-green-600 hover:bg-green-500 border-green-600">
+                        <template #icon><send-outlined /></template>
+                        Kirim ke AM
+                    </a-button>
+                </div>
+            </a-card>
+
+            <a-row :gutter="24" v-else-if="form.template">
                 <!-- Sisi Kiri: Informasi Judul & Lampiran -->
                 <a-col :xs="24" :lg="10" class="mb-6">
                     <div class="flex flex-col gap-6">

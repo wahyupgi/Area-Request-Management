@@ -1,5 +1,6 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import DashboardKpiGrid from '@/Components/DashboardKpiGrid.vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { createTablePagination } from '@/utils/tablePagination';
@@ -84,14 +85,55 @@ const userDisplayName = computed(() => {
     const formPengajuanTemplateLabels = {
         form_permohonan_pinjaman: 'Form Permohonan Pinjaman (FPP)',
         form_ijin_tidak_masuk_kerja: 'Form Ijin Tidak Masuk Kerja (FITMK)',
+        form_pengajuan_lainnya: 'Form Pengajuan Lainnya',
     };
     const isFormPengajuan = (document) => document._documentType === 'form_pengajuan';
 
     const kpiCards = computed(() => [
-        { title: 'Pengajuan Masuk', value: props.submissionStats?.received ?? 0, note: 'Memo + BA + Form Pengajuan', icon: InboxOutlined, color: '#818cf8', href: '#' },
-        { title: 'Menunggu AM', value: props.submissionStats?.submitted ?? 0, note: 'Perlu review AM', icon: ClockCircleOutlined, color: '#fbbf24', href: '#' },
-        { title: 'Template Form', value: props.stats?.total_templates ?? 0, note: 'Skema aktif', icon: AppstoreOutlined, color: '#34d399', href: route('admin.templates.index') },
-        { title: 'Pengguna', value: props.stats?.total_users ?? 0, note: `${props.stats?.total_branches ?? 0} Cabang · ${props.stats?.total_areas ?? 0} Area`, icon: TeamOutlined, color: '#22d3ee', href: route('admin.users.index') },
+        {
+            key: 'received',
+            title: 'Pengajuan Masuk',
+            value: props.submissionStats?.received ?? 0,
+            unit: 'dokumen',
+            badge: 'Semua',
+            note: `${props.submissionStats?.approved ?? 0} disetujui · ${props.submissionStats?.rejected ?? 0} ditolak`,
+            icon: InboxOutlined,
+            featured: true,
+            onClick: () => document.querySelector('.admin-document-table')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+        },
+        {
+            key: 'submitted',
+            title: 'Menunggu AM',
+            value: props.submissionStats?.submitted ?? 0,
+            unit: 'dokumen',
+            note: 'Perlu review AM',
+            icon: ClockCircleOutlined,
+            accent: '#fbbf24',
+            onClick: () => {
+                statusFilter.value = 'submitted';
+                document.querySelector('.admin-document-table')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            },
+        },
+        {
+            key: 'templates',
+            title: 'Template Form',
+            value: props.stats?.total_templates ?? 0,
+            unit: 'template',
+            note: 'Skema aktif',
+            icon: AppstoreOutlined,
+            accent: '#6ee7b7',
+            href: route('admin.templates.index'),
+        },
+        {
+            key: 'users',
+            title: 'Pengguna',
+            value: props.stats?.total_users ?? 0,
+            unit: 'akun',
+            note: `${props.stats?.total_branches ?? 0} Cabang · ${props.stats?.total_areas ?? 0} Area`,
+            icon: TeamOutlined,
+            accent: '#67e8f9',
+            href: route('admin.users.index'),
+        },
     ]);
 
     const formatDate = (dateString) => {
@@ -286,19 +328,7 @@ const statusChartData = computed(() => [
         </div>
 
         <!-- KPI Metric Cards -->
-        <a-row :gutter="[16, 16]" class="mb-8">
-            <a-col v-for="card in kpiCards" :key="card.title" flex="1 1 200px">
-                <Link :href="card.href" class="block h-full">
-                    <a-card :bordered="false" size="small" hoverable class="dashboard-ant-card h-full">
-                        <div class="flex items-start justify-between gap-3">
-                            <a-statistic :title="card.title" :value="card.value" :value-style="{ color: '#60a5fa', fontSize: '28px', fontWeight: 700 }" />
-                            <component :is="card.icon" :style="{ color: card.color, fontSize: '20px' }" />
-                        </div>
-                        <a-typography-text type="secondary" class="mt-3 block text-xs">{{ card.note }}</a-typography-text>
-                    </a-card>
-                </Link>
-            </a-col>
-        </a-row>
+        <DashboardKpiGrid :items="kpiCards" class="mb-8" />
 
         <!-- Activity Overview -->
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
