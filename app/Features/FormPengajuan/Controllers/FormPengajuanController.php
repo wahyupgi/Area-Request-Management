@@ -29,8 +29,7 @@ class FormPengajuanController extends Controller
                 ->with('area:id,name')
                 ->orderBy('name')
                 ->get(['branches.id', 'branches.name', 'branches.area_id']),
-            'templates' => FPTemplate::where('is_active', true)
-                ->get(),
+            'templates' => FPTemplate::activeUniqueByName('form'),
         ]);
     }
 

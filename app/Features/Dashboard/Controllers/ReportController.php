@@ -23,9 +23,13 @@ class ReportController extends Controller
 
         // GA templates for filter dropdown
         $gaTemplates = MemoTemplate::where('category', 'GA')
+            ->where('type', 'memo')
             ->where('is_active', true)
-            ->orderBy('name')
-            ->get(['id', 'name']);
+            ->orderBy('id')
+            ->get(['id', 'name'])
+            ->unique(fn ($t) => mb_strtolower(trim((string) $t->name)))
+            ->sortBy('name')
+            ->values();
 
         // Base query: GA memos for this AM
         $query = Memo::with([

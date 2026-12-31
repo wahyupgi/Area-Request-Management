@@ -2,6 +2,7 @@
 
 namespace App\Features\Admin\Templates\Requests;
 
+use App\Models\DocumentTemplate;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -14,9 +15,19 @@ class UpdateTemplateRequest extends FormRequest
 
     public function rules(): array
     {
+        $type = (string) $this->route('type');
+        $table = DocumentTemplate::tableForType($type);
+
+        $nameRules = ['required', 'string', 'max:255'];
+        if ($table !== null) {
+            $nameRules[] = Rule::unique($table, 'name')
+                ->where('type', $type)
+                ->ignore($this->route('template'));
+        }
+
         return [
-            'name' => ['required', 'string', 'max:255'],
-            'type' => ['required', Rule::in([$this->route('type')])],
+            'name' => $nameRules,
+            'type' => ['required', Rule::in([$type])],
             'category' => ['nullable', 'string', 'max:100'],
             'document_defaults' => ['nullable', 'array'],
             'document_defaults.*' => ['nullable', 'string', 'max:255'],

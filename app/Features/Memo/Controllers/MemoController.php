@@ -50,9 +50,7 @@ class MemoController extends Controller
     public function create()
     {
         MemoTemplateDefaults::ensureRequiredMemoDefaults();
-        $templates = MemoTemplate::where('is_active', true)
-            ->where('type', 'memo')
-            ->get();
+        $templates = MemoTemplate::activeUniqueByName('memo');
 
         return Inertia::render('Memo/Create', [
             'signature' => auth()->user()->digitalSignature,
@@ -127,9 +125,7 @@ class MemoController extends Controller
         MemoTemplateDefaults::ensureRequiredMemoDefaults();
 
         $memo->load(['template', 'attachments', 'approvals.approver', 'creator.digitalSignature']);
-        $templates = MemoTemplate::where('is_active', true)
-            ->where('type', 'memo')
-            ->get();
+        $templates = MemoTemplate::activeUniqueByName('memo');
 
         return Inertia::render('Memo/Edit', [
             'memo' => $memo,

@@ -32,8 +32,7 @@ class BeritaAcaraController extends Controller
                 ->orderBy('name')
                 ->get(['branches.id', 'branches.name', 'branches.area_id']),
             'signature' => auth()->user()->digitalSignature,
-            'templates' => BATemplate::where('is_active', true)
-                ->get(),
+            'templates' => BATemplate::activeUniqueByName('ba'),
         ]);
     }
 

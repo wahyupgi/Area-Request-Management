@@ -58,9 +58,14 @@ const emptyRowForColumns = (columns) => Object.fromEntries(columns.map((column) 
 
 const groupedTemplates = computed(() => {
     const groups = {};
+    const seenNames = new Set();
     (props.templates || []).forEach(t => {
         const category = String(t.category || '').trim();
         const templateName = String(t.name || '').trim();
+        const normalizedKey = templateName.toLowerCase();
+        if (!normalizedKey || seenNames.has(normalizedKey)) return;
+        seenNames.add(normalizedKey);
+
         const normalizedCategory = category.toLowerCase();
         let cat = category || 'Lainnya';
 

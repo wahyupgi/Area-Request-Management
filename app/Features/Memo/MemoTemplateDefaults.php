@@ -30,6 +30,15 @@ class MemoTemplateDefaults
                 ],
             ],
             [
+                'name' => 'Pengajuan ATK',
+                'category' => 'GA',
+                'field_schema' => [
+                    ['key' => 'nama_barang', 'label' => 'Nama ATK', 'type' => 'text', 'required' => true],
+                    ['key' => 'jumlah', 'label' => 'Jumlah / Qty', 'type' => 'number', 'required' => true],
+                    ['key' => 'keterangan', 'label' => 'Keterangan / Keperluan', 'type' => 'textarea', 'required' => true],
+                ],
+            ],
+            [
                 'name' => 'Pengajuan Inventori/Kipas',
                 'category' => 'GA',
                 'field_schema' => [
@@ -50,12 +59,49 @@ class MemoTemplateDefaults
                 ],
             ],
             [
+                'name' => 'FIN - Pembayaran Biaya Operasional / Iuran',
+                'category' => 'Ma-Link',
+                'field_schema' => [
+                    ['key' => 'nama_barang', 'label' => 'Nama Keperluan / Pembayaran', 'type' => 'text', 'required' => true],
+                    ['key' => 'jumlah', 'label' => 'Nominal Pembayaran (Rp)', 'type' => 'number', 'required' => true],
+                    ['key' => 'keterangan', 'label' => 'Keterangan / Periode', 'type' => 'textarea', 'required' => true],
+                ],
+            ],
+            [
                 'name' => 'FIN - Pemberitahuan Kas Keluar',
                 'category' => 'Ma-Link',
                 'field_schema' => [
                     ['key' => 'nominal_kas_keluar', 'label' => 'Nominal Kas Keluar', 'type' => 'number', 'required' => true],
                     ['key' => 'cabang', 'label' => 'Kode / Nama Cabang', 'type' => 'text', 'required' => true],
                     ['key' => 'alasan', 'label' => 'Alasan Pengeluaran Kas', 'type' => 'textarea', 'required' => true],
+                ],
+            ],
+            [
+                'name' => 'FIN - Refund Dana',
+                'category' => 'Ma-Link',
+                'field_schema' => [
+                    ['key' => 'nama_nasabah', 'label' => 'Nama', 'type' => 'text', 'required' => true],
+                    ['key' => 'no_faktur', 'label' => 'No. Faktur', 'type' => 'text', 'required' => true],
+                    ['key' => 'no_hp', 'label' => 'No. HP', 'type' => 'text', 'required' => true],
+                    ['key' => 'barang', 'label' => 'Barang', 'type' => 'text', 'required' => true],
+                    ['key' => 'nominal_pinjaman', 'label' => 'Nominal Pinjaman', 'type' => 'number', 'required' => true],
+                    ['key' => 'nominal_refund', 'label' => 'Nominal Refund', 'type' => 'number', 'required' => true],
+                    ['key' => 'no_rekening', 'label' => 'No. Rekening', 'type' => 'text', 'required' => true],
+                ],
+                'document_defaults' => [
+                    'direktorat' => 'Operasional',
+                    'divisi' => 'Support',
+                    'perihal' => 'Refund Dana',
+                    'kepada' => 'Ibu. Dewi',
+                    'kepada_jabatan' => 'Finance PGI',
+                    'lampiran' => '-',
+                    'pengantar' => 'Sehubungan dengan adanya kesalahan pembayaran nasabah, bersama ini kami mengajukan permohonan Refund Dana ke rekening nasabah dengan data sebagai berikut:',
+                    'penutup' => 'Demikian Internal Memo ini dibuat agar dapat dipergunakan sebagaimana mestinya. Terima kasih atas perhatian dan kerjasamanya.',
+                ],
+                'signature_schema' => [
+                    ['label' => 'Dibuat oleh,', 'role' => 'Kepala Cabang'],
+                    ['label' => 'Disetujui oleh,', 'role' => 'Area Manager'],
+                    ['label' => 'Disetujui oleh,', 'name' => 'Bpk. Nugroho Samudra Sujatmiko, Ko', 'role' => 'Senior Executive Vice President Bisnis dan Operasional'],
                 ],
             ],
             [

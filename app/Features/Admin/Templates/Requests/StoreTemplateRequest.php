@@ -2,7 +2,9 @@
 
 namespace App\Features\Admin\Templates\Requests;
 
+use App\Models\DocumentTemplate;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreTemplateRequest extends FormRequest
 {
@@ -13,8 +15,16 @@ class StoreTemplateRequest extends FormRequest
 
     public function rules(): array
     {
+        $type = (string) $this->input('type');
+        $table = DocumentTemplate::tableForType($type);
+
+        $nameRules = ['required', 'string', 'max:255'];
+        if ($table !== null) {
+            $nameRules[] = Rule::unique($table, 'name')->where('type', $type);
+        }
+
         return [
-            'name' => ['required', 'string', 'max:255'],
+            'name' => $nameRules,
             'type' => ['required', 'in:memo,ba,form'],
             'category' => ['nullable', 'string', 'max:100'],
             'document_defaults' => ['nullable', 'array'],

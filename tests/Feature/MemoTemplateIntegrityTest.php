@@ -29,8 +29,11 @@ class MemoTemplateIntegrityTest extends TestCase
 
         $requiredMemoTemplates = [
             'Pengajuan Inventaris Cabang',
+            'Pengajuan ATK',
             'Pengajuan Inventori/Kipas',
+            'FIN - Pembayaran Biaya Operasional / Iuran',
             'FIN - Pemberitahuan Kas Keluar',
+            'FIN - Refund Dana',
             'HRD - Permohonan Permintaan SDM',
         ];
 
@@ -151,5 +154,39 @@ class MemoTemplateIntegrityTest extends TestCase
                 ->where('templates.0.name', 'Lainnya')
                 ->where('templates.0.is_active', false)
                 ->where('templates.0.field_schema.0.label', 'Keperluan'));
+    }
+
+    public function test_admin_cannot_create_duplicate_template_name_for_same_type(): void
+    {
+        $admin = User::factory()->create(['role' => 'ADMIN']);
+
+        $payload = [
+            'name' => 'Template Unik Memo',
+            'type' => 'memo',
+            'category' => 'Umum',
+            'field_schema' => [
+                ['key' => 'uraian', 'label' => 'Uraian', 'type' => 'text', 'required' => true],
+            ],
+        ];
+
+        $this->actingAs($admin)
+            ->post(route('admin.templates.store'), $payload)
+            ->assertRedirect(route('admin.templates.index'));
+
+        $this->actingAs($admin)
+            ->post(route('admin.templates.store'), $payload)
+            ->assertSessionHasErrors('name');
+    }
+
+    public function test_memo_defaults_are_idempotent_across_repeated_calls(): void
+    {
+        User::factory()->create(['role' => 'ADMIN']);
+
+        MemoTemplateDefaults::ensureRequiredMemoDefaults();
+        MemoTemplateDefaults::ensureRequiredMemoDefaults();
+
+        $this->assertSame(1, MemoTemplate::where('name', 'Lainnya')->where('type', 'memo')->count());
+        $this->assertSame(1, MemoTemplate::where('name', 'FIN - Refund Dana')->where('type', 'memo')->count());
+        $this->assertSame(1, MemoTemplate::where('name', 'HRD - Permohonan Permintaan SDM')->where('type', 'memo')->count());
     }
 }
